@@ -1,0 +1,18 @@
+{
+  "name": "KW - Konoha Wrestling",
+  "short_name": "KW",
+  "lang": "id",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#fbf5e3",
+  "theme_color": "#16306f",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

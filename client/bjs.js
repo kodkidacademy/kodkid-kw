@@ -1,0 +1,35 @@
+// Impor Babylon.js per modul supaya bundel kecil.
+export { Engine } from '@babylonjs/core/Engines/engine.js';
+export { Scene } from '@babylonjs/core/scene.js';
+export { Vector3, Matrix, Quaternion } from '@babylonjs/core/Maths/math.vector.js';
+export { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
+export { Viewport } from '@babylonjs/core/Maths/math.viewport.js';
+export { FreeCamera } from '@babylonjs/core/Cameras/freeCamera.js';
+export { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';
+export { DirectionalLight } from '@babylonjs/core/Lights/directionalLight.js';
+export { SpotLight } from '@babylonjs/core/Lights/spotLight.js';
+export { PointLight } from '@babylonjs/core/Lights/pointLight.js';
+export { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
+export { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+export { SubMesh } from '@babylonjs/core/Meshes/subMesh.js';
+export { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
+export { VertexBuffer } from '@babylonjs/core/Buffers/buffer.js';
+export { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+export { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
+export { Skeleton } from '@babylonjs/core/Bones/skeleton.js';
+export { Bone } from '@babylonjs/core/Bones/bone.js';
+export { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
+export { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+export { MultiMaterial } from '@babylonjs/core/Materials/multiMaterial.js';
+export { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
+export { RawCubeTexture } from '@babylonjs/core/Materials/Textures/rawCubeTexture.js';
+export { ParticleSystem } from '@babylonjs/core/Particles/particleSystem.js';
+import '@babylonjs/core/Particles/particleSystemComponent.js';
+export { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js';
+import '@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipelineManagerSceneComponent.js';
+import '@babylonjs/core/Engines/Extensions/engine.dynamicTexture.js';
+import '@babylonjs/core/Engines/Extensions/engine.multiRender.js';
+// Babylon 9: pendaftaran eksplisit, karena impor efek-samping dibuang bundler.
+import { RegisterThinInstanceMesh } from '@babylonjs/core/Meshes/thinInstanceMesh.pure.js';
+import { RegisterParticleSystemComponent } from '@babylonjs/core/Particles/particleSystemComponent.pure.js';
+RegisterThinInstanceMesh(); RegisterParticleSystemComponent();

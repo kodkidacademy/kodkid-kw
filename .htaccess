@@ -1,0 +1,8 @@
+# Folder ini dijalankan oleh Node.js, bukan Apache. Apache hanya mengarahkan ke port game dan menutup berkas sumber.
+Options -Indexes
+DirectoryIndex index.php
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^(index\.php)?$ - [L]
+RewriteRule ^ - [F]
+</IfModule>

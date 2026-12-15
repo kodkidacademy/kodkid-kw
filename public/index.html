@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>KW - Konoha Wrestling</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#16306f">
+<meta name="description" content="Game gulat 3D multiplayer. Polisi, tentara, koruptor, sampai abang gorengan, semua naik ring.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" aria-label="Arena Konoha Wrestling"></canvas>
+
+<div id="tags" aria-hidden="true"></div>
+
+<main id="menu">
+  <section id="panel" class="kain"></section>
+  <section id="pilih" hidden>
+    <div class="papan"><button class="panah" data-nav="-1" aria-label="Karakter sebelumnya">&#8249;</button><div id="plat"></div><button class="panah" data-nav="1" aria-label="Karakter berikutnya">&#8250;</button></div>
+    <div id="jejer" role="listbox" aria-label="Pilih karakter"></div>
+  </section>
+</main>
+
+<div id="hud" hidden>
+  <div id="kartu"></div>
+  <div id="jam"></div>
+  <div id="besar" aria-live="polite"></div>
+  <div id="hint"></div>
+  <div id="mash" hidden><b>LEPASKAN DIRI!</b><span><i></i></span><small>tekan tombol apa saja secepatnya</small></div>
+  <div id="masuk" hidden><h2></h2><p></p><button id="skip">Lewati</button></div>
+  <div id="kontrol">
+    <div id="joyzone"></div>
+    <div id="joy"><i></i></div>
+    <div id="tombol">
+      <button data-b="t" class="k-t">Gaya</button>
+      <button data-b="s" class="k-s"><em></em><span>Jurus</span></button>
+      <button data-b="b" class="k-b">Tangkis</button>
+      <button data-b="u" class="k-u">Aksi</button>
+      <button data-b="g" class="k-g">Banting</button>
+      <button data-b="a" class="k-a">Pukul</button>
+    </div>
+  </div>
+</div>
+
+<nav id="alat">
+  <button id="bKeluar" hidden aria-label="Keluar dari pertandingan">Keluar</button>
+  <button id="bSuara" aria-label="Suara"></button>
+  <button id="bPenuh" aria-label="Layar penuh"></button>
+</nav>
+
+<dialog id="dlg" class="kain"></dialog>
+<div id="toast" role="status"></div>
+<div id="putar"><b>Putar HP-mu</b><span>Ring lebih lega dalam posisi mendatar.</span></div>
+<div id="muat"><b>KW</b><span>Menyiapkan ring&hellip;</span></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

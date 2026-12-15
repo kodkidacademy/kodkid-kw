@@ -1,0 +1,24 @@
+{
+  "name": "konoha-wrestling",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "KW - Konoha Wrestling: game gulat 3D multiplayer (Babylon.js + Node.js + MySQL)",
+  "scripts": {
+    "start": "node server/index.js",
+    "build": "node tools/bake.js && node tools/build.js",
+    "build:js": "node tools/build.js",
+    "test": "node tools/simtest.js",
+    "cpanel": "node tools/cpanel.js"
+  },
+  "dependencies": {
+    "mysql2": "^3.26.6",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@babylonjs/core": "^9.39.0",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/lilita-one": "^5.3.1",
+    "esbuild": "^0.28.2"
+  }
+}
