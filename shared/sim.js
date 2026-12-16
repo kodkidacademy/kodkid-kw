@@ -257,6 +257,11 @@ export class Sim {
   st_miss(f, dt) { this.slide(f, dt, 6); if (f.t >= f.dur) this.set(f, 'free'); }
   st_greed(f, dt) { this.slide(f, dt, 8); if (f.t >= f.dur) this.set(f, 'free'); }
   st_freeze(f, dt) { f.vx = f.vz = 0; if (f.t >= f.dur) this.set(f, 'free'); }
+  st_mundur(f, dt) { // dipandu tukang parkir: jalan mundur sampai menabrak tali atau pagar
+    f.x += f.vx * dt; f.z += f.vz * dt; f.md += Math.hypot(f.vx, f.vz) * dt; const w = this.bounds(f), wall = w || (!f.zone && Math.max(Math.abs(f.x), Math.abs(f.z)) >= OUT_MAX - 0.001);
+    if (wall) { if (w) this.emit('rope', f.x, f.y, f.z, w[0], w[1]); this.emit('brak', f.x, f.y + 1.1, f.z); const a = this.f[f.pk] || f; f.vx = f.vz = 0; this.set(f, 'hit', 'back', DUR.hit); this.strike(a, f, clamp(9 + f.md * 2.6, 9, 22), 'launch', 'head', 0.7); return; }
+    if (f.t >= f.dur) { f.vx = f.vz = 0; this.set(f, 'dizzy', '', 0.6); }
+  }
   st_taunt(f, dt, press) { f.met = Math.min(100, f.met + 9 * dt); if (f.t >= f.dur || (f.t > 0.4 && (press.length || Math.hypot(f.in.x, f.in.z) > 0.5))) this.set(f, 'free'); }
   st_dizzy(f, dt) { this.slide(f, dt, 4); if (f.t >= f.dur) this.set(f, 'free'); }
   st_pick(f) { if (f.t >= f.dur) this.set(f, 'free'); }
@@ -391,7 +396,30 @@ export class Sim {
       case 'ijo':
       case 'ketoprak': if (t < 0.35) { const o = aim(10); f.lp = o ? clamp(this.dist(f, o) - 0.75, 0, 3.2) : 1.8; } else if (t < 0.95) { go(f.lp / 0.6); f.y = (f.zone ? RING_H : 0) + Math.sin(Math.PI * clamp((t - 0.35) / 0.6, 0, 1)) * 1.15; } else { f.y = f.zone ? RING_H : 0; if (this.once(f, 'q')) { const x = f.x + Math.sin(f.yaw) * 0.7, z = f.z + Math.cos(f.yaw) * 0.7, big = f.mv === 'ijo', R = big ? 3.1 : 2.1; this.emit('quake', x, f.y, z, big ? 1 : 0); this.smashTable(x, z, f.zone, f); for (const o of this.f) { const d = Math.hypot(o.x - x, o.z - z); if (this.foe(f, o) && o.zone === f.zone && d < R) this.strike(f, o, (big ? 30 : 24) - d * 5, LYING.has(o.st) ? 'down' : 'launch', 'head', big ? 1.3 : 1); } } } break;
       case 'gorengan': if (t < 0.45) aim(9); if (t > 0.5 && this.once(f, 'o')) { const x = f.x + Math.sin(f.yaw) * 1.5, z = f.z + Math.cos(f.yaw) * 1.5; this.puddles.push({ id: this.nid++, x: clamp(x, -OUT_MAX, OUT_MAX), z: clamp(z, -OUT_MAX, OUT_MAX), r: 1.15, t: 10, zone: f.zone, by: f.i }); this.emit('oil', f.i); this.area(f, 2.9, 52, (o) => { if (this.strike(f, o, 12, LYING.has(o.st) ? 'down' : 'heavy', 'head')) o.fx.burn = 4.5; }); } break;
-      case 'gojek': if (t < 0.5) aim(9); else if (t < 2.15) { if (this.once(f, 'v')) this.emit('motor', f.i); const [ix, iz, il] = this.input(f); if (il > 0.3 && !f.bot) f.yaw += clamp(angDiff(Math.atan2(ix, iz), f.yaw), -3.2 * dt, 3.2 * dt); else aim(2.4); const w = go(6.8); if (w) { f.yaw = Math.atan2(-f.x, -f.z) + (this.rnd() - 0.5) * 0.6; for (const k in f.done) if (k[0] === 'o') delete f.done[k]; } ram(1.15, 17, 1.1, true); } else this.slide(f, dt, 5); break;
+      case 'sultan':
+      case 'gojek': { const car = f.mv === 'sultan'; if (t < 0.5) aim(9); else if (t < 2.15) { if (this.once(f, 'v')) this.emit('motor', f.i, car ? 1 : 0); const [ix, iz, il] = this.input(f); if (il > 0.3 && !f.bot) f.yaw += clamp(angDiff(Math.atan2(ix, iz), f.yaw), -3.2 * dt, 3.2 * dt); else aim(2.4); const w = go(car ? 7.8 : 6.8); if (w) { f.yaw = Math.atan2(-f.x, -f.z) + (this.rnd() - 0.5) * 0.6; for (const k in f.done) if (k[0] === 'o') delete f.done[k]; } ram(car ? 1.4 : 1.15, car ? 19 : 17, car ? 1.2 : 1.1, true); } else this.slide(f, dt, 5); break; }
+      case 'preman': // sergap, tampar bertubi-tubi, tamparan terakhir merampas isi bar jurus lawan
+        if (t < 0.45) { const o = aim(10); if (o && this.dist(f, o) > 0.95) go(6.2); }
+        else if (t < 1.35) { aim(5); const k = Math.floor((t - 0.5) / 0.17); if (t > 0.5 && this.once(f, 's' + k)) this.area(f, 1.45, 70, (o) => { this.strike(f, o, 2.6, LYING.has(o.st) ? 'down' : 'light', k % 2 ? 'side' : 'head'); this.emit('slap', o.x, o.y + 1.45, o.z); if (o.st === 'hit') { o.dur = 0.5; o.vx *= 0.2; o.vz *= 0.2; } o.stun = 0; }); }
+        else if (t > 1.5 && this.once(f, 'u')) this.area(f, 1.6, 75, (o) => { const m = Math.min(o.met, 60); if (this.strike(f, o, 12, LYING.has(o.st) ? 'down' : 'launch', 'head', 1.1)) { o.met -= m; f.met = Math.min(100, f.met + m); this.emit('palak', o.i, f.i, Math.round(m)); } });
+        break;
+      case 'parkir': // "terus... terus..." lawan di depan berjalan mundur sampai menabrak tali/pagar
+        if (t < 0.4) aim(9); if (t > 0.3 && this.once(f, 'w')) this.emit('priit', f.i);
+        if (t > 0.55 && this.once(f, 'm')) this.area(f, 6, 100, (o) => { if (LYING.has(o.st) || o.st === 'fall') return; if (o.p >= 0) this.release(o); if (o.item) this.drop(o); const d = this.dist(f, o) || 0.01, s = 4.2; this.set(o, 'mundur', '', 1.7); o.vx = ((o.x - f.x) / d) * s; o.vz = ((o.z - f.z) / d) * s; o.yaw = Math.atan2(f.x - o.x, f.z - o.z); o.pk = f.i; o.md = 0; });
+        break;
+      case 'kost': // lempar cucian bau, lalu makan mi instan
+        if (t < 0.45) aim(9);
+        if (t > 0.55 && this.once(f, 'c')) { this.emit('cucian', f.i); this.area(f, 3.3, 55, (o) => { if (this.strike(f, o, 7, LYING.has(o.st) ? 'down' : 'heavy', 'head')) { o.fx.conf = Math.max(o.fx.conf, 5); if (o.st === 'hit' || o.st === 'free') this.set(o, 'dizzy', '', 1.6); } }); }
+        if (t > 1.25 && this.once(f, 'mi')) { f.hp = Math.min(f.max, f.hp + 14); this.emit('mie', f.i); }
+        break;
+      case 'petani': // cangkul menghantam tanah, gelombang lumpur menjalar lurus ke depan
+        if (t < 0.55) { aim(9); f.wx = f.x; f.wz = f.z; f.wy = f.yaw; }
+        else if (t > 0.8 && t < 1.55) {
+          const d = 0.6 + (t - 0.8) * 8.5, sx = Math.sin(f.wy), cz = Math.cos(f.wy); if (this.once(f, 'q')) this.emit('cangkul', f.x + sx * 0.8, f.y, f.z + cz * 0.8);
+          const k = Math.floor(t * 12); if (this.once(f, 'l' + k)) this.emit('lumpur', f.wx + sx * d, f.y, f.wz + cz * d);
+          for (const o of this.f) { if (!this.foe(f, o) || o.zone !== f.zone || f.done['o' + o.i]) continue; const dx = o.x - f.wx, dz = o.z - f.wz, al = dx * sx + dz * cz; if (al < d - 0.7 || al > d + 0.35 || Math.abs(dx * cz - dz * sx) > 0.95) continue; f.done['o' + o.i] = 1; this.strike(f, o, 16, LYING.has(o.st) ? 'down' : 'launch', 'gut', 1.1); }
+        }
+        break;
       case 'cakar':
       case 'pegawai': { const cak = f.mv === 'cakar'; if (t < 0.45) { const o = aim(10); if (o && this.dist(f, o) > 0.95) go(cak ? 7.5 : 6); } else if (t < 1.8) { aim(5); const k = Math.floor((t - 0.45) / 0.13); if (this.once(f, 'p' + k)) this.area(f, 1.4, 70, (o) => { if (this.strike(f, o, cak ? 3 : 2.1, LYING.has(o.st) ? 'down' : 'light', k % 2 ? 'head' : 'gut') && cak) { o.fx.pois = Math.max(o.fx.pois, 3); this.emit('slash', o.x, o.y + 1.2, o.z, 'gcakar'); } if (o.st === 'hit') { o.dur = 0.5; o.vx *= 0.3; o.vz *= 0.3; } o.stun = 0; }); } else if (t > 1.95 && this.once(f, 'u')) this.area(f, 1.6, 75, (o) => this.strike(f, o, cak ? 15 : 11, LYING.has(o.st) ? 'down' : 'launch', 'chin', 1.15)); break; }
     }
@@ -400,7 +428,7 @@ export class Sim {
 
   // ---------- fisika sederhana
   separate() {
-    const solid = (f) => ['free', 'block', 'strike', 'hit', 'dizzy', 'taunt', 'miss', 'pick', 'throw', 'greed', 'freeze', 'spc', 'whip', 'shove', 'shoot'].includes(f.st);
+    const solid = (f) => ['free', 'block', 'strike', 'hit', 'dizzy', 'taunt', 'miss', 'pick', 'throw', 'greed', 'freeze', 'spc', 'whip', 'shove', 'shoot', 'mundur'].includes(f.st);
     for (let i = 0; i < this.f.length; i++) for (let j = i + 1; j < this.f.length; j++) {
       const a = this.f[i], b = this.f[j]; if (!solid(a) || !solid(b) || a.zone !== b.zone) continue; const d = this.dist(a, b) || 0.01, m = RADIUS * 2 - d; if (m <= 0) continue;
       const nx = (b.x - a.x) / d, nz = (b.z - a.z) / d; a.x -= nx * m * 0.5; a.z -= nz * m * 0.5; b.x += nx * m * 0.5; b.z += nz * m * 0.5; this.bounds(a); this.bounds(b);
@@ -440,7 +468,7 @@ export class Sim {
     if (!c) { if ((this.crateT += dt) >= CRATE_EVERY) { this.crateT = 0; this.crate = { id: this.nid++, x: 0, y: RING_H + 7, z: 0, vy: 0, st: 'air' }; this.emit('cratedrop'); } return; }
     if (c.st !== 'air') return; c.vy -= 13 * dt; c.y += c.vy * dt; if (c.y > RING_H) return;
     c.y = RING_H; c.st = 'rest'; this.emit('crateland', c.x, c.y, c.z);
-    for (const o of this.f) if (o.alive && o.zone && ['free', 'block', 'taunt', 'dizzy', 'hit', 'strike', 'miss', 'shoot', 'greed', 'freeze'].includes(o.st) && Math.hypot(o.x - c.x, o.z - c.z) < 0.75) { this.hurt(null, o, 8); this.knock(o, Math.atan2(o.x - c.x, o.z - c.z) || 0, 3, false); }
+    for (const o of this.f) if (o.alive && o.zone && ['free', 'block', 'taunt', 'dizzy', 'hit', 'strike', 'miss', 'shoot', 'greed', 'freeze', 'mundur'].includes(o.st) && Math.hypot(o.x - c.x, o.z - c.z) < 0.75) { this.hurt(null, o, 8); this.knock(o, Math.atan2(o.x - c.x, o.z - c.z) || 0, 3, false); }
   }
   openCrate(f) {
     const c = this.crate, k = SW_KEYS[Math.floor(this.rnd() * SW_KEYS.length)]; this.crate = null; this.crateT = 0;

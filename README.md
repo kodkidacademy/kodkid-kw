@@ -6,6 +6,7 @@ Game gulat 3D multiplayer (maks. 6 pemain, slot kosong bisa diisi bot). Babylon.
 
 - **Rumble**: semua lawan semua. **Tag-Team**: 3 lawan 3.
 - **Survival**: semua pemain satu tim melawan gelombang (wave) musuh acak, maksimal 6 musuh per wave dan makin sulit. Sesekali muncul karakter rahasia (Manusia Laba-Laba, Bang Kalong, Si Ijo Ngamuk, Om Besi, Mas Cakar). Tanpa endless, wave berlanjut sampai semua pemain tumbang; skornya wave yang dicapai. Dengan endless, pemain tidak bisa mati.
+- **Arena**: Gedung, Pasar Tradisional, Dalam Mall, Pegunungan Sejuk, atau Acak. Dipilih di pengaturan Lawan Bot, atau oleh host di room. Yang berubah hanya latar dan penonton; ring tetap sama.
 - **Kotak rahasia** (semua mode): tiap 1 menit kotak kayu jatuh di tengah ring. Tekan E di dekatnya untuk senjata rahasia acak (AK47, bazoka, katana, topeng laser, topeng jaring, sarung tangan raksasa, cakar, pisau rahasia) yang berlaku 1 menit. J untuk menembak/menyerang.
 
 ## Menjalankan
@@ -29,6 +30,8 @@ Port dan akun MySQL diatur lewat file `.env` (contoh: `.env.example`).
 ## Mengubah sesuatu
 
 - Keseimbangan karakter: `shared/characters.js`. Damage dan barang: `shared/moves.js`.
+- Latar arena: `client/arena.js` (`THEME` dan fungsi `pasar()`, `mall()`, `gunung()`); daftar arena di `ARENAS` (`shared/moves.js`).
+- Satu karakter saja setelah mengubah bentuknya: `node tools/bake.js <id>` (mis. `node tools/bake.js kost`).
 - Setelah mengubah `client/` atau `shared/`: `npm run build:js`, lalu jalankan ulang server.
 - Setelah mengubah bentuk karakter (`tools/models.js`): `npm run build` (sekitar 1 menit).
 - Uji otomatis ratusan pertandingan bot: `npm test`.

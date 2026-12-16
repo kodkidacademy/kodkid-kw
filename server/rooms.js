@@ -2,7 +2,7 @@
 import { Sim } from '../shared/sim.js';
 import { botThink } from '../shared/bot.js';
 import { PICK, CHAR } from '../shared/characters.js';
-import { TICK } from '../shared/moves.js';
+import { TICK, ARENAS } from '../shared/moves.js';
 import * as db from './db.js';
 
 export const SLOTS = 6;
@@ -15,7 +15,7 @@ export const roomCount = () => rooms.size;
 export class Room {
   constructor() {
     do { this.code = Array.from({ length: 4 }, () => pick(ABC)).join(''); } while (rooms.has(this.code)); rooms.set(this.code, this);
-    this.slots = Array(SLOTS).fill(null); this.cfg = { mode: 'rumble', endless: false, time: 300, level: 1, size: 4 }; this.host = null; this.sim = null; this.timer = null; this.skip = new Set();
+    this.slots = Array(SLOTS).fill(null); this.cfg = { mode: 'rumble', endless: false, time: 300, level: 1, size: 4, arena: 'gedung' }; this.host = null; this.sim = null; this.timer = null; this.skip = new Set();
   }
   humans() { return this.slots.filter((s) => s && s.c).map((s) => s.c); }
   send(o) { const m = JSON.stringify(o); for (const c of this.humans()) if (c.ws.readyState === 1) c.ws.send(m); }
@@ -45,7 +45,7 @@ export class Room {
   }
   config(p) {
     if (this.sim) return; const c = this.cfg;
-    if (['rumble', 'tag', 'survival'].includes(p.mode)) c.mode = p.mode; if (typeof p.endless === 'boolean') c.endless = p.endless; if ([120, 180, 300, 600].includes(p.time)) c.time = p.time; if ([0, 1, 2].includes(p.level)) c.level = p.level;
+    if (['rumble', 'tag', 'survival'].includes(p.mode)) c.mode = p.mode; if (typeof p.endless === 'boolean') c.endless = p.endless; if ([120, 180, 300, 600].includes(p.time)) c.time = p.time; if ([0, 1, 2].includes(p.level)) c.level = p.level; if (p.arena === 'acak' || ARENAS.some(([id]) => id === p.arena)) c.arena = p.arena;
     if (p.size >= 1 && p.size <= SLOTS) c.size = p.size | 0; c.size = c.mode === 'tag' ? (c.size > 4 ? 6 : 4) : c.mode === 'rumble' ? Math.max(2, c.size) : c.size; this.sync();
   }
   move(c, to) { const i = this.slots.findIndex((s) => s?.c === c); if (this.sim || !(to >= 0 && to < SLOTS) || i < 0 || this.slots[to]?.c) return; [this.slots[i], this.slots[to]] = [this.slots[to], this.slots[i]]; this.sync(); }
@@ -54,7 +54,8 @@ export class Room {
     if (this.sim) return null; const sv = this.cfg.mode === 'survival'; if (this.cfg.mode === 'tag') this.balance(); const act = this.slots.map((s, i) => ({ s, i })).filter((q) => q.s);
     if (act.length < (sv ? 1 : 2)) return 'Minimal 2 petarung. Tambahkan bot atau ajak teman.';
     this.sim = new Sim({ ...this.cfg, players: act.map(({ s, i }) => ({ char: s.char, name: s.name, bot: !!s.bot, level: this.cfg.level, team: i < 3 ? 0 : 1 })) }); act.forEach(({ s }, k) => { s.fi = k; }); this.skip.clear(); this.saved = false; this.rv = this.sim.rv;
-    for (const s of this.slots) if (s?.c?.ws.readyState === 1) s.c.ws.send(JSON.stringify({ t: 'go', cfg: this.cfg, me: s.fi, players: this.sim.roster() }));
+    const cfg = { ...this.cfg, arena: this.cfg.arena === 'acak' ? pick(ARENAS)[0] : this.cfg.arena }; // acak diundi sekali, sama untuk semua pemain
+    for (const s of this.slots) if (s?.c?.ws.readyState === 1) s.c.ws.send(JSON.stringify({ t: 'go', cfg, me: s.fi, players: this.sim.roster() }));
     this.sync(); let last = performance.now(), acc = 0; const dt = 1 / TICK;
     this.timer = setInterval(() => {
       const now = performance.now(); acc = Math.min(acc + (now - last) / 1000, 0.25); last = now; let n = 0, ev = [];

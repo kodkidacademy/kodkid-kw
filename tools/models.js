@@ -54,6 +54,7 @@ export function model(id) {
     c = mixc(c, dark, 0.8 * gauss(a, [0.032, 0.075, 0.095], 0.02) * (K.tired ?? 0.6));
     if (K.stubble && q[1] < 0.035 && q[2] > 0) c = mixc(c, [0.06, 0.045, 0.04], K.stubble * clamp((0.035 - q[1]) * 40, 0, 1) * clamp(q[2] * 25, 0, 1));
     if (K.scalp && q[1] > 0.12) c = mixc(c, [0.05, 0.04, 0.035], K.scalp * clamp((q[1] - 0.12 - Math.max(q[2], 0) * 0.35) * 40, 0, 1));
+    if (K.scar) { const [x0, y0, x1, y1] = K.scar, dx = x1 - x0, dy = y1 - y0, u = clamp(((q[0] - x0) * dx + (q[1] - y0) * dy) / (dx * dx + dy * dy), 0, 1), d = Math.hypot(q[0] - x0 - dx * u, q[1] - y0 - dy * u); if (q[2] > 0.03 && d < 0.0055) c = mixc(c, [0.36, 0.09, 0.08], 0.8 * (1 - d / 0.0055)); }
     const lip = Math.exp(-(((q[1] - 0.018) / 0.0105) ** 2)) * clamp((0.027 - ax) * 160, 0, 1) * (q[2] > 0.07 ? 1 : 0);
     return mixc(c, mixc(skin, [0.42, 0.07, 0.06], 0.45), lip * 0.8);
   };
@@ -126,8 +127,11 @@ export function model(id) {
         const L = 1.4 + 0.5 * noise(i * 3.3, 1, 2);
         pr.push(cone(h(dx * 0.07, 0.125 + u * 0.07, -0.006 + dz * 0.09), h(dx * 0.1 * L, 0.125 + u * 0.085 * L, -0.006 + dz * 0.105 * L), 0.022 * hs, 0.003 * hs, J.head));
       }
-    } else if (K.hair === 'jambul') pr.push(cone(h(-0.03, 0.195, 0.06), h(0.03, 0.212, 0.085), 0.024 * hs, 0.016 * hs, J.head));
-    out.push({ name: 'rambut', h: 0.0075, group: CLOTH, k: 0.014, color: hairCol, disp: strand(0.0035), prims: pr, subs: sb });
+    } else if (K.hair === 'kribo') { // kribo mengembang: kubah besar ditutup gumpalan ikal kecil, dahi tetap terbuka
+      pr.push(hd([0, 0.145, -0.02], [0.112, 0.095, 0.125]));
+      for (let i = 0; i < 46; i++) { const u = 1 - (i / 46) * 1.25, r = Math.sqrt(Math.max(0, 1 - u * u)), a = i * 2.399, dx = r * Math.sin(a), dz = r * Math.cos(a); if (dz > 0.55 && u < 0.35) continue; pr.push(hd([dx * 0.112, 0.145 + u * 0.095, -0.02 + dz * 0.125], [0.026, 0.026, 0.026])); }
+    } else if (K.hair === 'jambul') { if (K.hairT) pr.push(hd([0, 0.135, -0.004], [0.088, 0.09, 0.11])); pr.push(cone(h(-0.03, 0.195, 0.06), h(0.03, 0.212, 0.085), 0.024 * hs, 0.016 * hs, J.head)); }
+    out.push({ name: 'rambut', h: 0.0075 * (K.hairT ?? 1), group: CLOTH, k: 0.014, color: hairCol, disp: strand(0.0035), prims: pr, subs: sb });
   }
 
   // ---------- tangan
@@ -290,6 +294,39 @@ const SECRET_LOOK = {
         for (const k of ['R', 'L']) { const { hp, q, b, L: Lh } = handAt(k); out.push({ name: 'cakar' + k, h: 0.0035, group: GLOSS, k: 0.002, color: hex('#dfe4ea'), prims: [0.024, 0.004, -0.016].map((z) => place(cone(Lh(0.0, -0.075, z), Lh(-0.006, -0.34, z * 1.15), 0.0058, 0.0012, 0), hp, q, b)) }); }
       } }; })(),
 };
+// ---------- karakter rakyat: preman, tukang parkir, anak kost, petani, anak sultan
+const chain = (onShirt, N, col) => onShirt('kalung', 0.012, (p) => { const t = (N[1] - 0.05 - p[1]) / 0.13; return Math.max(Math.abs(Math.abs(p[0]) - 0.05 * (1 - t)) - 0.0045, -p[2], -t, t - 1); }, col, { group: GLOSS, flat: true, h: 0.005, base: 0.012 });
+const specs = (out, h, hs, mir, frame, lens, dz = 0, w = 0.0026) => { // dz: majukan kacamata untuk wajah tembam/mata menonjol
+  out.push({ name: 'kacamata', h: 0.0048, group: GLOSS, k: 0.002, color: hex(frame), prims: [...mir((x) => torus(h(x * 0.034, 0.072, 0.1065 + dz), 0.0215 * hs, w, J.head, qx(Math.PI / 2))), cone(h(-0.013, 0.076, 0.109 + dz), h(0.013, 0.076, 0.109 + dz), w, w, J.head), ...mir((x) => cone(h(x * 0.055, 0.074, 0.104 + dz), h(x * 0.082, 0.07, 0.0), w, w, J.head))] });
+  if (lens) out.push({ name: 'lensa', h: 0.0055, group: GLOSS, color: hex(lens), prims: mir((x) => ell(h(x * 0.034, 0.072, 0.105 + dz), [0.0205 * hs, 0.0205 * hs, 0.004 * hs], J.head)) });
+};
+const NEW_LOOK = {
+  preman: { skin: '#8a5634', shirt: '#9e1b22', singlet: true, shirtHem: -0.04, pants: '#2f4566', hem: 0.05, pantsLoose: 0.006, belt: '#1a120c', shoe: '#1b1410', sole: '#0c0a08', boot: true, sleeve: 0,
+    coat: { c: '#3a2418', len: 0.08, open: 0.1, close: 0, lapel: '#2a190f' }, headS: 0.9, faceFat: 0.15, jaw: 1.32, kumis: 1.1, stubble: 0.55, browA: 0.012, browT: 1.6, lid: 0.42, scalp: 0.4, ear: 1.12, nose: 1.28, scar: [0.024, 0.118, 0.06, 0.028],
+    decals: [[0, 0.07, 0.25, 0.07, true]],
+    extra: ({ onShirt, N }) => chain(onShirt, N, '#d9a83a') },
+  parkir: { skin: '#9a6640', shirt: '#2d4f8a', loose: 0.006, shirtHem: -0.04, pants: '#4a4238', hem: 0.07, pantsLoose: 0.008, sandal: '#2a2a2a', strap: '#c9332b', sleeve: 0.55,
+    coat: { c: '#f07c1a', len: 0.06, open: 0.014, close: 0 }, headS: 1.08, faceFat: 0.05, jaw: 0.92, nose: 1.2, ear: 1.18, kumis: 1.0, stubble: 0.3, tired: 1.5, hair: 'pendek', hairC: '#8d877f',
+    decals: [[0, 0.07, 0.2, 0.06], [0, 0.07, 0.24, 0.07, true]],
+    extra: ({ out, h, hd, hs, HD, onShirt, C }) => {
+      for (const c of out) if (c.name.startsWith('lenganbaju')) { c.color = hex('#2d4f8a'); c.inf = 0.017; }
+      [C[1] - 0.045, C[1] - 0.17].forEach((y, i) => onShirt('scotlight' + i, 0.024, (p) => Math.max(Math.abs(p[1] - y) - 0.013, p[2] > 0 ? 0.02 - Math.abs(p[0]) : -1), '#dfe6ea', { group: GLOSS, flat: true, base: 0.012, h: 0.006 }));
+      out.push({ name: 'topi', h: 0.0082, group: CLOTH, k: 0.012, color: (p) => hex(Math.abs(p[1] - HD[1] - 0.152 * hs) < 0.008 ? '#f07c1a' : '#1f2a44'), prims: [hd([0, 0.15, -0.004], [0.092, 0.075, 0.113]), ell(h(0, 0.137, 0.095), [0.078 * hs, 0.008, 0.075 * hs], J.head, qx(0.12))], clip: (p) => HD[1] + 0.118 * hs - p[1] });
+    } },
+  kost: { skin: '#c08a5e', shirt: '#8a96a3', loose: 0.009, shirtHem: -0.06, pants: '#35523a', hem: 0.4, pantsLoose: 0.008, sandal: '#e8e4d8', strap: '#1f47a8', sleeve: 0.5,
+    hair: 'kribo', hairC: '#1a1512', headS: 0.97, faceFat: -0.35, jaw: 0.86, nose: 1.05, ear: 1.05, tired: 1.9, lid: 0.55, stubble: 0.2, browA: -0.004, handuk: '#6fb3d9', handuk2: '#f2f2ee',
+    decals: [[0, -0.02, 0.11, 0.05], [0, -0.11, 0.21, 0.042]],
+    extra: ({ out, h, hs, mir }) => specs(out, h, hs, mir, '#1a1a1a', null, 0.016, 0.0042) },
+  petani: { skin: '#7a4a2c', shirt: '#6d7f99', loose: 0.01, shirtHem: -0.07, collar: '#5e6f87', openCollar: true, buttons: '#d8d2c0', sleeve: 1.3, cuff: '#5e6f87', pants: '#2e2a26', hem: 0.3, pantsLoose: 0.01,
+    shoe: '#202020', sole: '#151515', boot: true, faceFat: -0.2, jaw: 1.12, kumis: 0.6, stubble: 0.45, tired: 1.6, nose: 1.15, ear: 1.14, browT: 1.3, hair: 'pendek', hairC: '#2a2420',
+    decals: [[-0.075, 0.1, 0.09, 0.03]],
+    extra: ({ out, hs, HD }) => out.push({ name: 'caping', h: 0.008, group: CLOTH, k: 0.006, color: (p) => hex(band(Math.atan2(p[0] - HD[0], p[2] - HD[2]) * 7, 0.12) || band((p[1] - HD[1]) * 70, 0.1) ? '#b8954a' : '#dcbc72'),
+      prims: [skirt([HD[0], 0, HD[2]], HD[1] + 0.33 * hs, HD[1] + 0.168 * hs, [0.012 * hs, 0.012 * hs], [0.235 * hs, 0.235 * hs], J.head)] }) },
+  sultan: { skin: '#dcae86', shirt: '#f3e9d2', pants: '#f2f2ee', pantsLoose: 0.004, belt: '#2a1a10', shoe: '#f5f5f2', sole: '#d4af37', sleeve: 1.9, cuff: '#f3e9d2',
+    coat: { c: '#7a1f3d', len: 0.15, open: 0.09, close: 0.7, lapel: '#d4af37' }, collar: '#f3e9d2', openCollar: true, hair: 'jambul', hairC: '#4a2a14', hairT: 1.9, fringe: 0.85, headS: 1.07, jaw: 0.85, faceFat: 0.75, nose: 0.85, ear: 0.94, browA: -0.003, lid: 0.32,
+    decals: [[0, 0.07, 0.22, 0.08, true]],
+    extra: ({ out, h, hs, mir, onShirt, N }) => { specs(out, h, hs, mir, '#d9ab34', '#1a130c', 0.012); chain(onShirt, N, '#e0b43a'); } },
+};
 const LOOK = {
   polisi: { skin: '#b57a4e', shirt: '#7d6a4a', shirtHem: 0.04, loose: 0.002, collar: '#6b5a3d', openCollar: true, buttons: '#d7b23d', pants: '#3b3226', belt: '#14110d', shoe: '#0c0b0a', sleeve: 0.72, cuff: '#6b5a3d', kumis: 1.35, browT: 1.3, scalp: 0.5, hairC: '#17110e',
     decals: [[0, 0.07, 0.25, 0.075, true], [0.075, 0.115, 0.085, 0.022]],
@@ -342,5 +379,6 @@ const LOOK = {
       for (const c of out) if (c.name.startsWith('lenganbaju')) c.color = (p) => (Math.abs(p[0]) > 0.33 && Math.abs(p[0]) < 0.36 ? G.putih : G.hijau);
     } },
   ...SECRET_LOOK,
+  ...NEW_LOOK,
   pegawai: { skin: '#bd8a60', shirt: '#dfe3ea', loose: 0.009, pants: '#2e3138', pantsLoose: 0.006, belt: '#2a1a10', shoe: '#2b201a', sole: '#100c0a', sleeve: 1.35, cuff: '#cdd2dc', collar: '#dfe3ea', openCollar: true, hair: 'gondrong', hairC: '#16110f', tie: '#31457a', tie2: '#8a98c0', tieX: 0.05, tired: 1.5, stubble: 0.35, lid: 0.5, jaw: 0.9, browA: -0.006, buttons: '#f6f6f2', decals: [[-0.062, -0.045, 0.066, 0.034]] },
 };

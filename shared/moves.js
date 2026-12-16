@@ -38,6 +38,7 @@ export const PAIRS = {
 export const SPECIALS = {
   polisi: { dur: 2.2 }, tentara: { dur: 1.9 }, dokter: { dur: 1.6 }, koruptor: { dur: 1.5 }, bakso: { dur: 1.8 },
   nasgor: { dur: 1.85 }, ketoprak: { dur: 1.75 }, gorengan: { dur: 1.4 }, gojek: { dur: 2.6 }, pegawai: { dur: 2.5 },
+  preman: { dur: 2.2 }, parkir: { dur: 2.3 }, kost: { dur: 1.9 }, petani: { dur: 1.9 }, sultan: { dur: 2.6 },
   laba: { dur: 1.8 }, kalong: { dur: 1.8 }, ijo: { dur: 1.75 }, besi: { dur: 1.9 }, cakar: { dur: 2.5 },
 };
 
@@ -53,6 +54,8 @@ export const SECRET = {
   gcakar: { name: 'Sarung Tangan Mas Cakar', fist: { mul: 1.7, bleed: 2.5 }, skill: 'Cakar panjang' },
   tkalong: { name: 'Topeng Bang Kalong', shot: { dur: 0.6, at: [0.22], cd: 0.5 }, skill: 'Lempar pisau rahasia' },
 };
+// Arena: ring sama persis, yang beda hanya latar & penonton. 'acak' diundi server saat mulai.
+export const ARENAS = [['gedung', 'Gedung', 'Gedung KW'], ['pasar', 'Pasar', 'Pasar Tradisional'], ['mall', 'Mall', 'Dalam Mall'], ['gunung', 'Gunung', 'Pegunungan Sejuk']]; // [id, label menu, nama lengkap]
 export const SW_TIME = 60;     // lama pakai senjata rahasia (detik)
 export const CRATE_EVERY = 60; // kotak kayu jatuh tiap ... detik
 

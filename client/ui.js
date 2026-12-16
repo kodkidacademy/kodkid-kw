@@ -1,6 +1,6 @@
 // Menu, lobby, HUD, dan dialog (DOM biasa di atas kanvas).
 import { PICK as CHARS, CHAR } from '../shared/characters.js';
-import { SECRET } from '../shared/moves.js';
+import { SECRET, ARENAS } from '../shared/moves.js';
 
 export const $ = (q, r = document) => r.querySelector(q);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -12,7 +12,7 @@ const TIM = ['#e2312d', '#1d5fd0'];
 
 export class UI {
   constructor(o) {
-    Object.assign(this, o); this.sel = CHAR[localStorage.kwChar] && !CHAR[localStorage.kwChar].secret ? localStorage.kwChar : CHARS[Math.floor(Math.random() * CHARS.length)].id; this.q = { mode: 'rumble', endless: false, time: 300, level: 1, size: 4, ...JSON.parse(localStorage.kwQuick || '{}') }; this.pops = []; this.pan = $('#panel'); this.dlg = $('#dlg');
+    Object.assign(this, o); this.sel = CHAR[localStorage.kwChar] && !CHAR[localStorage.kwChar].secret ? localStorage.kwChar : CHARS[Math.floor(Math.random() * CHARS.length)].id; this.q = { mode: 'rumble', endless: false, time: 300, level: 1, size: 4, arena: 'gedung', ...JSON.parse(localStorage.kwQuick || '{}') }; this.pops = []; this.pan = $('#panel'); this.dlg = $('#dlg');
     $('#jejer').innerHTML = CHARS.map((c) => `<button role="option" data-c="${c.id}" style="--w:${c.color}">${c.name}</button>`).join(''); $('#jejer').onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) this.choose(b.dataset.c); };
     document.querySelectorAll('[data-nav]').forEach((b) => { b.onclick = () => { const i = CHARS.findIndex((c) => c.id === this.sel); this.choose(CHARS[(i + +b.dataset.nav + CHARS.length) % CHARS.length].id); }; });
     const fs = $('#bPenuh'), draw = () => { fs.innerHTML = document.fullscreenElement || document.webkitFullscreenElement ? IC.small : IC.full; }; draw(); document.addEventListener('fullscreenchange', draw); document.addEventListener('webkitfullscreenchange', draw); fs.onclick = () => this.fullscreen();
@@ -44,10 +44,11 @@ export class UI {
     return `<div class="atur"><div><b>Mode</b>${this.seg('mode', [['rumble', 'Rumble', 'semua lawan semua'], ['tag', 'Tag-Team', 'tim lawan tim'], ['survival', 'Survival', 'lawan gelombang']], c.mode, dis)}</div>
     ${quick ? `<div><b>${sv ? 'Jumlah anggota timmu (sisanya bot)' : 'Jumlah petarung'}</b>${this.seg('size', sizes, c.size, dis)}</div>` : ''}
     <button class="saklar" role="switch" data-endless aria-checked="${c.endless}" ${dis ? 'disabled' : ''}><i></i><span><b>Endless</b><small>${sv ? 'Pemain tidak bisa mati. Gelombang musuh tidak ada habisnya.' : 'Tanpa waktu dan tanpa nyawa. Tidak ada menang atau kalah.'}</small></span></button>
-    ${c.endless || sv ? '' : `<div><b>Batas waktu</b>${this.seg('time', [[120, '2 mnt'], [180, '3 mnt'], [300, '5 mnt'], [600, '10 mnt']], c.time, dis)}</div>`}<div><b>${sv ? 'Bot teman' : 'Bot'}</b>${this.seg('level', [[0, 'Santai'], [1, 'Normal'], [2, 'Ganas']], c.level, dis)}</div></div>`;
+    ${c.endless || sv ? '' : `<div><b>Batas waktu</b>${this.seg('time', [[120, '2 mnt'], [180, '3 mnt'], [300, '5 mnt'], [600, '10 mnt']], c.time, dis)}</div>`}<div><b>${sv ? 'Bot teman' : 'Bot'}</b>${this.seg('level', [[0, 'Santai'], [1, 'Normal'], [2, 'Ganas']], c.level, dis)}</div>
+    <div><b>Arena</b>${this.seg('arena', [...ARENAS.map(([id, n]) => [id, n]), ['acak', 'Acak']], c.arena ?? 'gedung', dis)}</div></div>`;
   }
   fixSize(c) { c.size = c.mode === 'tag' ? (c.size > 4 ? 6 : 4) : c.mode === 'rumble' ? Math.max(2, c.size || 4) : c.size || 1; }
-  bindSettings(root, fn) { root.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => { const k = b.closest('.seg').dataset.k; fn({ [k]: k === 'mode' ? b.dataset.v : +b.dataset.v }); }; }); const e = $('[data-endless]', root); if (e) e.onclick = () => fn({ endless: e.getAttribute('aria-checked') !== 'true' }); }
+  bindSettings(root, fn) { root.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => { const k = b.closest('.seg').dataset.k; fn({ [k]: k === 'mode' || k === 'arena' ? b.dataset.v : +b.dataset.v }); }; }); const e = $('[data-endless]', root); if (e) e.onclick = () => fn({ endless: e.getAttribute('aria-checked') !== 'true' }); }
 
   // ---------- beranda
   login(then) { const n = $('#nama')?.value.trim() ?? localStorage.kwName; if (!n || n.length < 2) { this.toast('Isi nama dulu, minimal 2 huruf.'); $('#nama')?.focus(); return; } localStorage.kwName = n; if (this.G.me?.name === n) return then(); this.wait = then; this.send({ t: 'hello', name: n, token: this.token }); }
@@ -61,11 +62,11 @@ export class UI {
     $('#cepat').onclick = () => this.login(() => this.quick()); $('#buat').onclick = () => this.login(() => this.send({ t: 'create', char: this.sel })); const join = () => { const k = $('#kode').value.trim().toUpperCase(); if (k.length !== 4) return this.toast('Kode room terdiri dari 4 karakter.'); this.login(() => this.send({ t: 'join', code: k, char: this.sel })); }; $('#gabung').onclick = join; $('#kode').onkeydown = (e) => { if (e.key === 'Enter') join(); }; $('#cara').onclick = () => this.help(); $('#skor').onclick = () => this.board(); $('#grafis').onclick = () => { localStorage.kwGrafis = this.low ? 'bagus' : 'ringan'; location.reload(); }; this.pan.scrollTop = 0;
   }
   quick() {
-    const draw = () => { this.fixSize(this.q); this.pan.innerHTML = `<h2>Lawan Bot</h2><p>${this.q.mode === 'survival' ? 'Kamu dan tim bot melawan gelombang musuh. Kadang muncul musuh rahasia!' : 'Pilih karakter di kanan, atur pertandingan, lalu naik ring.'}</p>${this.settings(this.q, false, true)}<div class="kaki baris"><button class="btn p" id="balik" style="flex:.5">Kembali</button><button class="btn m" id="gas">Naik Ring</button></div>`; this.bindSettings(this.pan, (p) => { Object.assign(this.q, p); localStorage.kwQuick = JSON.stringify(this.q); draw(); }); $('#balik').onclick = () => this.home(); $('#gas').onclick = () => this.send({ t: 'quick', char: this.sel, ...this.q }); }; draw();
+    const draw = () => { this.fixSize(this.q); this.stage?.(this.q.arena); this.pan.innerHTML = `<h2>Lawan Bot</h2><p>${this.q.mode === 'survival' ? 'Kamu dan tim bot melawan gelombang musuh. Kadang muncul musuh rahasia!' : 'Pilih karakter di kanan, atur pertandingan, lalu naik ring.'}</p>${this.settings(this.q, false, true)}<div class="kaki baris"><button class="btn p" id="balik" style="flex:.5">Kembali</button><button class="btn m" id="gas">Naik Ring</button></div>`; this.bindSettings(this.pan, (p) => { Object.assign(this.q, p); localStorage.kwQuick = JSON.stringify(this.q); draw(); }); $('#balik').onclick = () => this.home(); $('#gas').onclick = () => this.send({ t: 'quick', char: this.sel, ...this.q }); }; draw();
   }
   // ---------- lobby
   room(r) {
-    const tag = r.cfg.mode === 'tag', sv = r.cfg.mode === 'survival', me = r.slots[r.you]; if (me && me.char !== this.sel) { this.sel = me.char; this.plate(); this.preview(me.char); } const st = this.pan.scrollTop, n = r.slots.filter(Boolean).length;
+    const tag = r.cfg.mode === 'tag', sv = r.cfg.mode === 'survival', me = r.slots[r.you]; if (me && me.char !== this.sel) { this.sel = me.char; this.plate(); this.preview(me.char); } const st = this.pan.scrollTop, n = r.slots.filter(Boolean).length; this.stage?.(r.cfg.arena);
     const slot = (s, i) => { const w = tag ? TIM[i < 3 ? 0 : 1] : s ? CHAR[s.char].color : '#b9bdcc'; const act = s ? (s.bot && r.host ? `<button class="btn p" data-off="${i}">Hapus</button>` : s.host ? '<small>Tuan rumah</small>' : '') : `<span class="baris">${r.host ? `<button class="btn" data-on="${i}">+ Bot</button>` : ''}</span>`; const pindah = tag && i !== r.you && (!s || s.bot) ? `<button class="btn p" data-ke="${i}">Pindah</button>` : ''; return `<div class="slot ${i === r.you ? 'aku' : ''}" style="--w:${w}"><div style="min-width:0"><b>${s ? esc(s.name) : 'Kosong'}</b><small>${s ? CHAR[s.char].role + (s.bot ? ', bot' : '') : 'menunggu pemain'}</small></div><span class="baris">${pindah}${act}</span></div>`; };
     const S = r.slots.map(slot); this.pan.innerHTML = `<div><b>Kode room</b><div class="kode"><output>${r.code}</output><button class="btn p" id="salin">Bagikan</button></div></div>
       <div class="slots">${tag ? `<div class="tim" style="color:${TIM[0]}">Tim Merah</div>${S.slice(0, 3).join('')}<div class="tim" style="color:${TIM[1]}">Tim Biru</div>${S.slice(3).join('')}` : `${sv ? '<div class="tim">Satu tim melawan gelombang musuh</div>' : ''}${S.join('')}`}</div>${this.settings(r.cfg, !r.host)}

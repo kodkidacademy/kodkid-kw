@@ -66,7 +66,7 @@ export function botThink(sim, f, dt) {
   if (d > want) { const a = Math.atan2(T.x - f.x, T.z - f.z) + (d < 3 && !down ? b.side * 0.45 * Math.sin(b.wob * 1.3) : 0); I.x = Math.sin(a); I.z = Math.cos(a); I.run = d > 2.6 && f.sta > 30; } else { I.run = false; const s = Math.sin(b.wob * 2.1) > 0.6 && !down ? 0.5 : 0; I.x = Math.cos(f.yaw) * s * b.side; I.z = -Math.sin(f.yaw) * s * b.side; }
   if (f.zone === 0 && d > 2.2 && Math.abs(Math.atan2(T.x, T.z) - Math.atan2(f.x, f.z)) > 0.9) { const a = Math.atan2(f.x, f.z) + Math.sign(angDiff(Math.atan2(T.x, T.z), Math.atan2(f.x, f.z))) * 0.45; go(Math.sin(a) * 6.4, Math.cos(a) * 6.4, true); }
   if (b.t > 0) return;
-  if (f.met >= 100 && d < (['tentara', 'gojek', 'bakso', 'ketoprak', 'polisi', 'laba', 'kalong', 'besi', 'ijo'].includes(f.char) ? 4.5 : 1.8) && !down && R() < 0.7) { f.press.push('s'); b.t = 1; return; }
+  if (f.met >= 100 && d < (['tentara', 'gojek', 'bakso', 'ketoprak', 'polisi', 'laba', 'kalong', 'besi', 'ijo', 'preman', 'parkir', 'petani', 'sultan', 'kost'].includes(f.char) ? 4.5 : 1.8) && !down && R() < 0.7) { f.press.push('s'); b.t = 1; return; }
   const run = Math.hypot(f.vx, f.vz) > 3.1; if (run && d < 1.7 && !down && Math.abs(angDiff(Math.atan2(T.x - f.x, T.z - f.z), f.yaw)) < 0.6) { f.press.push(R() < 0.75 ? 'a' : 'g'); b.t = L.react; return; }
   if (d > 1.45) { if (d > 4 && f.met < 100 && R() < 0.02) { f.press.push('t'); b.t = 1.5; } else if (f.item && d > 2 && d < 4 && R() < 0.06) { f.press.push('g'); b.t = 0.8; } return; }
   b.t = L.react + R() * (L.rest + 0.25); if (R() > L.act) return;
