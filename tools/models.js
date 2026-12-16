@@ -211,7 +211,12 @@ export function model(id) {
     ] });
   if (K.handuk) onShirt('handukdepan', 0.034, (p) => { const t = (N[1] - 0.03 - p[1]) / 0.2; return Math.max(Math.abs(Math.abs(p[0]) - 0.088) - 0.033, -p[2] + 0.02, -t * 0.2, (t - 1) * 0.2); }, (p) => hex(Math.abs(wrap(p[1] * 22) - 0.5) < 0.1 || wrap(p[1] * 22) < 0.06 ? K.handuk2 : K.handuk), { base: 0.012 + loose, h: 0.009 });
   if (K.lanyard) onShirt('lanyard', 0.009, (p) => { const t = (N[1] - 0.04 - p[1]) / 0.24; return Math.max(Math.abs(Math.abs(p[0]) - 0.062 * (1 - t)) - 0.0075, -p[2], -t, t - 1); }, K.lanyard, { flat: true, base: 0.014 + loose, h: 0.0065 });
-  if (K.extra) K.extra({ out, h, hd, hs, HD, N, C, S, H, P, at, onShirt, mir, both });
+  const handAt = (k) => { const x = k === 'R' ? 1 : -1, g = s * (1.02 + 0.08 * f + 0.06 * m); return { hp: P('hand' + k), q: R.bindW[J['hand' + k]], b: J['hand' + k], L: (px, py, pz) => [px * x * g, py * g, pz * g] }; };
+  const mask = (o) => { // topeng: bentuk kepala yang digelembungkan sedikit, warna dihitung di koordinat kepala
+    const lq = (p) => [(p[0] - HD[0]) / hs, (p[1] - HD[1]) / hs, (p[2] - HD[2]) / hs], head = out.find((c) => c.name === 'head');
+    out.push({ name: 'topeng', h: 0.0062 * hs, group: o.group ?? CLOTH, k: 0.026 * hs, inf: o.inf ?? 0.0065, sig: 0.012, color: (p) => o.col(lq(p), p), prims: [...head.prims, ...(o.add ?? [])], clip: o.clip && ((p) => o.clip(lq(p)) * hs) });
+  };
+  if (K.extra) K.extra({ out, h, hd, hs, HD, N, C, S, H, P, at, onShirt, mir, both, trunk, skinCol, handAt, mask });
 
   // ---------- tempelan teks: kisi kecil yang diproyeksikan ke permukaan baju
   const hosts = out.filter((c) => ['baju', 'jas', 'celemek', 'celemekbawah'].includes(c.name)).map((c) => ({ d: field(c), src: c }));
@@ -236,6 +241,55 @@ export function model(id) {
 const CAMO = ['#1f2416', '#7b7a4c', '#4a3a24', '#4b5a2f'].map(hex);
 const camo = (p) => { const n = noise(p[0] * 11 + 3, p[1] * 9, p[2] * 11) + 0.4 * noise(p[0] * 25, p[1] * 21, p[2] * 25), k = noise(p[0] * 9 - 8, p[1] * 12 + 5, p[2] * 9); return CAMO[k > 0.28 ? 0 : n > 0.18 ? 1 : n < -0.3 ? 2 : 3]; };
 const G = { hijau: hex('#17a33e'), hitam: hex('#101312'), putih: hex('#e8ece6') };
+
+// ---------- karakter secret (parodi pahlawan super versi KW)
+const lv = (h) => { const s = h / 1.75; return { s, hip: 0.955 * s, chest: 1.225 * s, neck: 1.47 * s }; };
+const band = (v, w) => Math.abs(wrap(v) - 0.5) > 0.5 - w; // garis tipis berulang
+const ell2 = (x, y, rx, ry) => (x / rx) ** 2 + (y / ry) ** 2; // < 1 berarti di dalam elips
+const eyes = (q, cy, rx, ry, tilt) => { const x = Math.abs(q[0]) - 0.034, y = q[1] - cy - x * tilt; return q[2] > 0.03 ? ell2(x, y, rx, ry) : 9; };
+const C2 = { merah: hex('#c8282a'), biru: hex('#1f47a8'), hitam: hex('#0d0d10'), putih: hex('#f2f2ee'), emas: hex('#d9a83a'), merahB: hex('#a3161c'), sian: hex('#c4f7ff'), abu: hex('#4a4e57'), kuning: hex('#e8b923'), biruX: hex('#1f3f8f'), ijo: hex('#4d9a31') };
+const strip = (out, re) => { for (let i = out.length - 1; i >= 0; i--) if (re.test(out[i].name)) out.splice(i, 1); };
+const SECRET_LOOK = {
+  laba: (() => { const L = lv(1.76), cy = L.chest + 0.06;
+    const web = (x, y, back) => { const a = Math.atan2(y, x), r = Math.hypot(x, y) + back; return band(a / (Math.PI * 2) * 16, 0.035) || band(r * 17, 0.05); };
+    const spider = (x, y) => ell2(x, y - 0.01, 0.017, 0.038) < 1 || (Math.hypot(x, y) < 0.075 && Math.abs(Math.abs(x) * 1.1 - Math.abs(y) - 0.005) < 0.006);
+    return { skin: '#c8282a', shirt: '#c8282a', pants: '#1f47a8', shoe: '#c8282a', sole: '#7a1416', boot: true, hem: 0.03, sleeve: 1.93, sleeveC: '#c8282a', glove: '#c8282a', shirtHem: -0.12, iris: '#222222', decals: [[0, -0.2, 0.08, 0.04, true]],
+      shirtFn: (p) => { if (p[2] > 0 && spider(p[0], p[1] - cy)) return C2.hitam; if (Math.abs(p[0]) > 0.115 + (p[1] - L.chest) * 0.15 && p[1] < L.chest + 0.06) return C2.biru; return web(p[0], p[1] - cy, Math.max(0, -p[2]) * 1.5) ? C2.hitam : C2.merah; },
+      extra: ({ out, mask }) => {
+        for (const c of out) if (c.name.startsWith('lenganbaju')) c.color = (p) => (band(p[1] * 24, 0.06) || band(Math.atan2(p[2], Math.abs(p[0]) - 0.3) * 1.3, 0.04) ? C2.hitam : C2.merah);
+        mask({ col: (q) => { const e = eyes(q, 0.082, 0.027, 0.02, 0.45); if (e < 1) return C2.putih; if (e < 1.55) return C2.hitam; return web(q[0], q[1] - 0.06, Math.max(0, 0.06 - q[2]) * 0.8) ? C2.hitam : C2.merah; } });
+      } }; })(),
+  kalong: (() => { const L = lv(1.86);
+    return { skin: '#c49a6c', shirt: '#4a4e57', pants: '#4a4e57', shoe: '#141416', boot: true, hem: 0.03, sleeve: 1.93, sleeveC: '#4a4e57', glove: '#141416', belt: '#c9a227', jaw: 1.18, stubble: 0.15, browT: 1.3, decals: [[0, 0.08, 0.15, 0.065]],
+      coat: { c: '#141418', len: 0.78, open: 0.32, close: 0 },
+      extra: ({ out, h, hs, mask }) => {
+        for (const c of out) if (c.name.startsWith('lenganbaju')) { c.color = (p) => (p[1] < L.chest - 0.35 && Math.abs(p[0]) > 0.45 ? C2.hitam : C2.abu); c.inf = 0.011; }
+        strip(out, /^kerahjas/);
+        mask({ add: [-1, 1].map((x) => cone(h(x * 0.052, 0.16, -0.012), h(x * 0.064, 0.27, -0.02), 0.02 * hs, 0.002 * hs, J.head)),
+          col: (q) => (eyes(q, 0.077, 0.022, 0.009, 0.25) < 1 ? C2.putih : C2.hitam), clip: (q) => Math.min(q[2] - 0.025, 0.048 - q[1]) });
+      } }; })(),
+  ijo: { skin: '#5aa83a', shirt: '#5aa83a', pants: '#5b2a86', hem: 0.36, pantsLoose: 0.016, sandal: '#4d9a31', strap: '#3f8a28', hair: 'pendek', hairC: '#16120f', browT: 1.8, browA: 0.01, jaw: 1.28, nose: 1.18, iris: '#2f6b1c', lid: 0.45, tired: 1, faceFat: 0.2, decals: [[0, 0.04, 0.22, 0.06, true]],
+    extra: ({ out, skinCol }) => { strip(out, /^lenganbaju|^manset/); Object.assign(out.find((c) => c.name === 'baju'), { group: SKIN, color: skinCol, disp: undefined, inf: 0.002 }); } },
+  besi: (() => { const L = lv(1.84);
+    return { skin: '#c49a6c', shirt: '#a3161c', pants: '#a3161c', shoe: '#a3161c', sole: '#2a2a2a', boot: true, hem: 0.03, sleeve: 1.93, sleeveC: '#a3161c', glove: '#a3161c', shirtHem: -0.12, decals: [[0, -0.24, 0.07, 0.035, true]],
+      shirtFn: (p) => (p[2] > 0 && Math.abs(p[0]) < 0.1 && p[1] > L.hip + 0.04 && p[1] < L.chest - 0.02 ? C2.emas : Math.abs(p[0]) > 0.15 && p[1] > L.chest + 0.08 ? C2.emas : C2.merahB),
+      pantsFn: (p) => (p[2] > 0.02 && p[1] > L.hip - 0.45 && p[1] < L.hip - 0.12 ? C2.emas : C2.merahB),
+      extra: ({ out, mask, onShirt, C }) => {
+        for (const c of out) if (c.name.startsWith('lenganbaju')) c.color = (p) => (p[1] < L.chest - 0.3 ? C2.emas : C2.merahB);
+        onShirt('reaktor', 0.01, (p) => Math.max(Math.hypot(p[0], p[1] - C[1] - 0.075) - 0.04, -p[2]), (p) => (Math.hypot(p[0], p[1] - C[1] - 0.075) < 0.028 ? C2.sian : hex('#5a5e66')), { group: GLOSS, flat: true, h: 0.005, base: 0.013 });
+        mask({ group: GLOSS, inf: 0.008, col: (q) => { const fr = q[2] > 0.03; if (fr && Math.abs(q[1] - 0.077) < 0.008 && Math.abs(Math.abs(q[0]) - 0.033) < 0.019) return C2.sian; if (fr && Math.abs(q[1] - 0.018) < 0.0035 && Math.abs(q[0]) < 0.022) return C2.hitam; return fr && q[1] < 0.15 && q[1] > -0.045 && Math.abs(q[0]) < 0.062 + Math.max(0, q[1] - 0.09) * 0.2 ? C2.emas : C2.merahB; } });
+      } }; })(),
+  cakar: (() => { const L = lv(1.66);
+    return { skin: '#c49a6c', shirt: '#e8b923', pants: '#1f3f8f', shoe: '#e8b923', sole: '#1a1a1a', boot: true, hem: 0.03, sleeve: 1.93, sleeveC: '#e8b923', glove: '#1f3f8f', belt: '#c21c16', shirtHem: -0.12, jaw: 1.12, stubble: 0.55, browA: 0.008, browT: 1.4, kumis: 0.5, decals: [[0, 0.07, 0.06, 0.06]],
+      shirtFn: (p) => { const side = Math.abs(p[0]) > 0.1 + Math.max(0, L.chest - p[1]) * 0.12; if (p[1] > L.chest + 0.1 && Math.abs(p[0]) > 0.07) return C2.biruX; if (side) return band(p[1] * 9 + Math.abs(p[0]) * 4, 0.12) ? C2.hitam : C2.biruX; return C2.kuning; },
+      extra: ({ out, h, hs, mask, handAt }) => {
+        for (const c of out) if (c.name.startsWith('lenganbaju')) c.color = (p) => (p[1] > L.chest + 0.02 ? C2.biruX : C2.kuning);
+        mask({ add: [-1, 1].map((x) => cone(h(x * 0.07, 0.14, 0.01), h(x * 0.115, 0.25, -0.035), 0.022 * hs, 0.002 * hs, J.head)),
+          col: (q) => { const e = eyes(q, 0.077, 0.02, 0.009, 0.3); if (e < 1) return C2.putih; const x = Math.abs(q[0]); return (q[2] > 0.0 && x < 0.085 && Math.abs(q[1] - 0.085 - (x - 0.02) * 0.9) < 0.028) || x > 0.085 ? C2.hitam : C2.kuning; },
+          clip: (q) => Math.min(q[2] - 0.025, 0.048 - q[1]) });
+        for (const k of ['R', 'L']) { const { hp, q, b, L: Lh } = handAt(k); out.push({ name: 'cakar' + k, h: 0.0035, group: GLOSS, k: 0.002, color: hex('#dfe4ea'), prims: [0.024, 0.004, -0.016].map((z) => place(cone(Lh(0.0, -0.075, z), Lh(-0.006, -0.34, z * 1.15), 0.0058, 0.0012, 0), hp, q, b)) }); }
+      } }; })(),
+};
 const LOOK = {
   polisi: { skin: '#b57a4e', shirt: '#7d6a4a', shirtHem: 0.04, loose: 0.002, collar: '#6b5a3d', openCollar: true, buttons: '#d7b23d', pants: '#3b3226', belt: '#14110d', shoe: '#0c0b0a', sleeve: 0.72, cuff: '#6b5a3d', kumis: 1.35, browT: 1.3, scalp: 0.5, hairC: '#17110e',
     decals: [[0, 0.07, 0.25, 0.075, true], [0.075, 0.115, 0.085, 0.022]],
@@ -287,5 +341,6 @@ const LOOK = {
       out.push({ name: 'kaca', h: 0.007, group: GLOSS, k: 0.01, color: hex('#2a3340'), prims: [hd([0, 0.13, -0.006], [0.109, 0.108, 0.133])], clip: (p) => Math.max(HD[2] + 0.06 - p[2], Math.abs(p[1] - HD[1] - 0.162 * hs) - 0.022) });
       for (const c of out) if (c.name.startsWith('lenganbaju')) c.color = (p) => (Math.abs(p[0]) > 0.33 && Math.abs(p[0]) < 0.36 ? G.putih : G.hijau);
     } },
+  ...SECRET_LOOK,
   pegawai: { skin: '#bd8a60', shirt: '#dfe3ea', loose: 0.009, pants: '#2e3138', pantsLoose: 0.006, belt: '#2a1a10', shoe: '#2b201a', sole: '#100c0a', sleeve: 1.35, cuff: '#cdd2dc', collar: '#dfe3ea', openCollar: true, hair: 'gondrong', hairC: '#16110f', tie: '#31457a', tie2: '#8a98c0', tieX: 0.05, tired: 1.5, stubble: 0.35, lid: 0.5, jaw: 0.9, browA: -0.006, buttons: '#f6f6f2', decals: [[-0.062, -0.045, 0.066, 0.034]] },
 };

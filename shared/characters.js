@@ -40,8 +40,31 @@ export const CHARS = [
     body: { h: 1.78, fat: -0.12, muscle: -0.1, shoulder: 0.9, hipW: 0.94 },
     special: 'Amukan Tanggal Tua', desc: 'Stres menumpuk, meledak jadi rentetan pukulan.',
     moves: ['cutter', 'german', 'ddt'], gait: { wide: 0.0, sway: 0.8, bounce: 1.0, lean: 10, arms: 0.8 } },
+  // ---------- karakter secret: hanya muncul sebagai musuh di mode Survival
+  { id: 'laba', secret: true, name: 'Manusia Laba-Laba', role: 'Pahlawan Jaring KW', hp: 130, power: 1.12, speed: 1.22, color: '#d42a2a',
+    body: { h: 1.76, fat: -0.08, muscle: 0.55, shoulder: 1.04 },
+    special: 'Jaring Lengket', desc: 'Tiga tembakan jaring: lawan terjerat tidak bisa bergerak.',
+    moves: ['german', 'cutter', 'ddt'], gait: { wide: 0.05, sway: 0.6, bounce: 1.5, lean: 12, arms: 1.1 } },
+  { id: 'kalong', secret: true, name: 'Bang Kalong', role: 'Ksatria Malam KW', hp: 145, power: 1.2, speed: 1.05, color: '#3a3f4a',
+    body: { h: 1.86, fat: 0.02, muscle: 0.95, shoulder: 1.18 },
+    special: 'Hujan Pisau Rahasia', desc: 'Melempar pisau kelelawar tiga kali beruntun.',
+    moves: ['choke', 'pile', 'german'], gait: { wide: 0.03, sway: 0.5, bounce: 0.7, lean: 4, arms: 0.8 } },
+  { id: 'ijo', secret: true, name: 'Si Ijo Ngamuk', role: 'Raksasa Hijau KW', hp: 175, power: 1.32, speed: 0.9, color: '#47a332',
+    body: { h: 2.02, fat: 0.1, muscle: 1.45, shoulder: 1.34, hipW: 1.12 },
+    special: 'Hantaman Bumi', desc: 'Melompat lalu menghantam lantai, semua di dekatnya terpental.',
+    moves: ['slam', 'pile', 'choke'], gait: { wide: 0.1, sway: 1.4, bounce: 0.7, lean: 8, arms: 1.3 } },
+  { id: 'besi', secret: true, name: 'Om Besi', role: 'Juragan Berzirah KW', hp: 150, power: 1.18, speed: 1.0, color: '#b8202a',
+    body: { h: 1.84, fat: 0.05, muscle: 0.8, shoulder: 1.14 },
+    special: 'Sinar Repulsor', desc: 'Menembakkan sinar panas dari kedua telapak tangan.',
+    moves: ['suplex', 'slam', 'german'], gait: { wide: 0.04, sway: 0.5, bounce: 0.8, lean: 0, arms: 0.9 } },
+  { id: 'cakar', secret: true, name: 'Mas Cakar', role: 'Mutan Bercakar KW', hp: 140, power: 1.25, speed: 1.1, color: '#e8b923',
+    body: { h: 1.66, fat: 0.05, muscle: 1.1, shoulder: 1.16 },
+    special: 'Amukan Cakar', desc: 'Menerjang lalu mencakar bertubi-tubi.',
+    moves: ['suplex', 'pile', 'cutter'], gait: { wide: 0.06, sway: 0.9, bounce: 0.9, lean: 12, arms: 1.1 } },
 ];
 export const CHAR = Object.fromEntries(CHARS.map((c) => [c.id, c]));
+export const PICK = CHARS.filter((c) => !c.secret); // yang bisa dipilih pemain
+export const SECRETS = CHARS.filter((c) => c.secret);
 // Tempelan teks di baju (atlas digambar client). [teks, warna teks, warna latar|null, warna garis|null]
 export const DECALS = {
   polisi: [['POLISI', '#f5d442', null, null], ['BUNCIT', '#f3f0e2', '#2b2417', '#c9a227']],
@@ -54,4 +77,9 @@ export const DECALS = {
   gorengan: [['GORENGAN', '#c4361c', null, '#fff3c4'], ['3 = 5000', '#1c4fa0', null, null]],
   gojek: [['OJOL', '#ffffff', null, null], ['KW RIDE', '#ffffff', null, null]],
   pegawai: [['MAGANG', '#23304f', '#ffffff', '#3a66b0']],
+  laba: [['KW', '#111111', null, '#ffffff']],
+  kalong: [['KW', '#111111', '#f2c230', '#111111']],
+  ijo: [['NGAMUK', '#2b1640', null, '#c9f0b0']],
+  besi: [['KW', '#7fe9ff', null, '#1a1a1a']],
+  cakar: [['X', '#c21c16', '#111111', '#e8b923']],
 };

@@ -48,10 +48,10 @@ wss.on('connection', (ws) => {
     if (!c.name) return err('Isi nama dulu.');
     switch (m.t) {
       case 'create': r?.remove(c); new Room().add(c, m.char); break;
-      case 'quick': { r?.remove(c); const q = new Room(); q.config(m); q.add(c, m.char); q.fill(); err(q.start()); break; }
+      case 'quick': { r?.remove(c); const q = new Room(); q.config(m); q.add(c, m.char); q.fill(q.cfg.size); err(q.start()); break; }
       case 'join': { const q = getRoom(m.code); if (!q) return err('Room tidak ditemukan. Cek lagi kodenya.'); if (q === r) return; const e = q.sim ? 'Pertandingan sedang berlangsung. Tunggu selesai, lalu coba lagi.' : null; if (e) return err(e); r?.remove(c); err(q.add(c, m.char)); break; }
       case 'leave': r?.remove(c); say({ t: 'out' }); break;
-      case 'char': { c.char = String(m.id); const s = r && !r.sim && r.slots.find((q) => q?.c === c); if (s && /^\w+$/.test(m.id)) { const { CHAR } = await import('../shared/characters.js'); if (Object.hasOwn(CHAR, m.id)) { s.char = m.id; r.sync(); } } break; }
+      case 'char': { c.char = String(m.id); const s = r && !r.sim && r.slots.find((q) => q?.c === c); if (s && /^\w+$/.test(m.id)) { const { CHAR } = await import('../shared/characters.js'); if (Object.hasOwn(CHAR, m.id) && !CHAR[m.id].secret) { s.char = m.id; r.sync(); } } break; }
       case 'botchar': { const s = r && !r.sim && r.host === c && r.slots[m.i]; if (s?.bot) { s.char = r.freeChar(); r.sync(); } break; }
       case 'slot': r?.move(c, m.to | 0); break;
       case 'cfg': if (r?.host === c) r.config(m); break;

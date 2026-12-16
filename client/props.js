@@ -21,6 +21,19 @@ export class Props {
   clone(t) { const m = t.clone(t.name); m.setEnabled(true); m.rotationQuaternion = new Quaternion(); this.onMake?.(m); return m; }
   label(text, w, h, bg, fg) { const t = new DynamicTexture('lb', { width: 256, height: 128 }, this.scene, true), g = t.getContext(); g.fillStyle = bg; g.fillRect(0, 0, 256, 128); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; let px = 90; g.font = `${px}px Lilita, Impact`; px = Math.min(90, (px * 236) / g.measureText(text).width); g.font = `${px}px Lilita, Impact`; g.fillText(text, 128, 70); t.update(); const p = MeshBuilder.CreatePlane('lb', { width: w, height: h, sideOrientation: Mesh.DOUBLESIDE }, this.scene), m = new StandardMaterial('lb', this.scene); m.diffuseTexture = t; m.specularColor = Color3.Black(); m.emissiveColor = new Color3(0.25, 0.25, 0.25); p.material = m; return p; }
 
+  // senjata rahasia: daftar mesh + tempat menempel (R/L tangan, gun, bahu, head). s = skala badan
+  gear(k, s) {
+    const hs = s * 1.17, mk = (name, at, sc = s) => { const m = this.clone(GEAR[name](this)); m.scaling.setAll(sc); return { m, at }; };
+    switch (k) {
+      case 'ak47': return [mk('ak47', 'gun', 1)];
+      case 'bazoka': return [mk('bazoka', 'bahu', 1)];
+      case 'katana': return [mk('katana', 'R', 1)];
+      case 'tbesi': case 'tlaba': case 'tkalong': return [mk(k, 'head', hs)];
+      case 'gijo': return [mk('gijo', 'R'), mk('gijo', 'L')];
+      case 'gcakar': return [mk('gcakar', 'R'), mk('gcakar', 'L')];
+    }
+    return [];
+  }
   make(n) { const f = PROP[n]; if (!f) { const t = new TransformNode(n, this.scene); t.rotationQuaternion = new Quaternion(); return t; } return f(this); }
   // senjata di arena: bentuk dipegang + bentuk tergeletak
   item(type) {
@@ -42,7 +55,30 @@ const ITEM = {
   tv: (P) => P.build('tv', [['box', [0.5, 0.42, 0.3], [0, 0.22, 0], [0, 0, 0], '#4a3524'], ['box', [0.36, 0.26, 0.16], [0, 0.22, -0.2], [0, 0, 0], '#241a12'], ['box', [0.35, 0.3, 0.02], [-0.055, 0.23, 0.15], [0, 0, 0], '#6f8d86'], ['cyl', [0.03, 0.05], [0.19, 0.31, 0.155], [PI / 2, 0, 0], '#c8b48a'], ['cyl', [0.03, 0.05], [0.19, 0.22, 0.155], [PI / 2, 0, 0], '#c8b48a'], tube([0, 0.43, 0], [-0.17, 0.74, 0], 0.01, ABU), tube([0, 0.43, 0], [0.17, 0.74, 0], 0.01, ABU)]),
 };
 
+// ---------- senjata rahasia (koordinat tangan: +z menembus kepalan, -y arah buku jari; kepala: satuan meter skala 1)
+const sym = (fn) => [fn(1), fn(-1)];
+const GEAR = {
+  ak47: (P) => P.build('ak47', [['box', [0.06, 0.1, 0.42], [0, 0.02, 0.12], [0, 0, 0], '#2a2c30'], tube([0, 0.04, 0.32], [0, 0.04, 0.62], 0.028, '#1c1d20'), tube([0, 0.08, 0.3], [0, 0.08, 0.5], 0.03, '#8a5a2b'), ['box', [0.04, 0.2, 0.07], [0, -0.1, 0.2], [0.35, 0, 0], '#1f2023'], ['box', [0.045, 0.13, 0.05], [0, -0.07, 0.0], [-0.25, 0, 0], '#8a5a2b'], ['box', [0.05, 0.11, 0.26], [0, 0.0, -0.18], [0.12, 0, 0], '#8a5a2b'], ['box', [0.012, 0.05, 0.012], [0, 0.1, 0.58], [0, 0, 0], '#1c1d20']], 1),
+  bazoka: (P) => P.build('bazoka', [tube([0, 0, -0.55], [0, 0, 0.6], 0.15, '#4f5b32'), tube([0, 0, 0.55], [0, 0, 0.68], 0.19, '#3a4426'), tube([0, 0, -0.6], [0, 0, -0.5], 0.18, '#3a4426'), ['box', [0.05, 0.07, 0.14], [0.08, 0.06, 0.1], [0, 0, 0], '#1c1d20'], ['box', [0.04, 0.16, 0.06], [0, -0.13, 0.05], [0, 0, 0], '#1c1d20'], ['box', [0.03, 0.04, 0.03], [0, 0.1, 0.4], [0, 0, 0], '#c9a43c']]),
+  katana: (P) => P.build('katana', [['box', [0.008, 0.036, 0.74], [0, 0, 0.5], [0, 0, 0], '#e6eaee'], ['box', [0.01, 0.012, 0.74], [0, 0.02, 0.5], [0, 0, 0], '#b9c0c6'], ['cyl', [0.02, 0.1], [0, 0, 0.12], [PI / 2, 0, 0], '#c9a43c'], tube([0, 0, -0.14], [0, 0, 0.11], 0.034, '#141416'), ...[-0.1, -0.04, 0.02, 0.08].map((z) => ['tor', [0.036, 0.008], [0, 0, z], [PI / 2, 0, 0], '#b3271f'])], 1),
+  tbesi: (P) => P.build('tbesi', [['sph', [0.188, 0.252, 0.24], [0, 0.088, 0.008], [0, 0, 0], '#a3161c'], ['sph', [0.15, 0.19, 0.07], [0, 0.07, 0.108], [0, 0, 0], '#d9a83a'], ...sym((x) => ['box', [0.034, 0.009, 0.012], [x * 0.033, 0.086, 0.14], [0, 0, x * -0.12], '#c4f7ff']), ['box', [0.042, 0.004, 0.01], [0, 0.026, 0.139], [0, 0, 0], '#1a1a1a']], 1),
+  tlaba: (P) => P.build('tlaba', [['sph', [0.184, 0.25, 0.236], [0, 0.086, 0.01], [0, 0, 0], '#c8282a'], ...[0.05, 0.1, 0.15].map((y) => ['tor', [0.18 - Math.abs(y - 0.1) * 0.6, 0.004], [0, y, 0.012], [0, 0, 0], '#111111']), ...sym((x) => ['sph', [0.062, 0.046, 0.02], [x * 0.036, 0.092, 0.11], [0, x * 0.25, x * 0.45], '#111111']), ...sym((x) => ['sph', [0.05, 0.036, 0.022], [x * 0.036, 0.092, 0.114], [0, x * 0.25, x * 0.45], '#f2f2ee'])], 1),
+  tkalong: (P) => P.build('tkalong', [['sph', [0.186, 0.2, 0.236], [0, 0.125, 0.008], [0, 0, 0], '#141418'], ...sym((x) => ['cyl', [0.1, 0.04, 0.004, 10], [x * 0.05, 0.245, -0.01], [0, 0, 0], '#141418']), ['sph', [0.05, 0.06, 0.04], [0, 0.07, 0.11], [0, 0, 0], '#141418'], ...sym((x) => ['box', [0.036, 0.011, 0.012], [x * 0.032, 0.088, 0.124], [0, 0, x * -0.25], '#f2f2ee'])], 1),
+  gijo: (P) => P.build('gijo', [['sph', [0.2, 0.25, 0.21], [0, 0.03, 0], [0, 0, 0], '#4d9a31'], ...[-0.06, -0.02, 0.02, 0.06].map((z) => ['sph', [0.075, 0.07, 0.065], [0.03, -0.075, z], [0, 0, 0], '#5aa83a']), tube([0, 0.1, 0], [0, 0.32, 0], 0.15, '#4d9a31')]),
+  gcakar: (P) => P.build('gcakar', [['sph', [0.11, 0.15, 0.12], [0, 0.03, 0], [0, 0, 0], '#1f3f8f'], ...[-0.026, 0, 0.026].map((z) => tube([0, -0.03, z], [-0.01, -0.34, z * 1.15], 0.013, '#dfe4ea'))], 1),
+};
+
 const PROP = {
+  kotak(P) { // kotak kayu senjata rahasia + parasut saat jatuh
+    const root = new TransformNode('kotak', P.scene); root.rotationQuaternion = new Quaternion(); const W = 0.72, K = '#b07a43', D = '#6e4622';
+    const box = P.clone(P.build('kotak', [['box', [W, W, W], [0, W / 2, 0], [0, 0, 0], K], ...[0.05, W - 0.05].map((y) => ['box', [W + 0.03, 0.07, W + 0.03], [0, y, 0], [0, 0, 0], D]), ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([x, z]) => ['box', [0.07, W, 0.07], [x * W / 2, W / 2, z * W / 2], [0, 0, 0], D]), ...[0, PI / 2].map((r) => ['box', [W * 1.25, 0.06, 0.02], [0, W / 2, 0], [0, r, PI / 4], D])]));
+    box.parent = root; for (let i = 0; i < 4; i++) { const l = P.label('?', 0.36, 0.36, '#f2c230', '#b3271f'), a = (i * PI) / 2; l.parent = root; l.position.set(Math.sin(a) * (W / 2 + 0.025), W / 2, Math.cos(a) * (W / 2 + 0.025)); l.rotation.y = a + PI; }
+    const chute = P.clone(P.build('parasut', [['lat', [[0, 0.62], [0.35, 0.58], [0.62, 0.42], [0.78, 0.18], [0.8, 0.1]], [0, 1.3, 0], [0, 0, 0], '#e2312d'], ...[0, 1, 2, 3].map((i) => { const a = PI / 4 + (i * PI) / 2; return tube([Math.cos(a) * 0.3, W, Math.sin(a) * 0.3], [Math.cos(a) * 0.78, 1.42, Math.sin(a) * 0.78], 0.01, '#e9e4d4'); })]));
+    chute.parent = root; root.metadata = { air: (v) => chute.setEnabled(v) }; return root;
+  },
+  roket: (P) => P.clone(P.build('roket', [tube([0, 0, -0.22], [0, 0, 0.16], 0.1, '#4f5b32'), ['cyl', [0.14, 0.1, 0.0, 12], [0, 0, 0.23], [PI / 2, 0, 0], '#c21c16'], ...[0, PI / 2].map((r) => ['box', [0.2, 0.01, 0.08], [0, 0, -0.2], [0, 0, r], '#2a2d31'])])),
+  jaring: (P) => P.clone(P.build('jaring', [['sph', [0.14], [0, 0, 0], [0, 0, 0], '#f2f2ee'], ...[0, PI / 3, (2 * PI) / 3].map((r) => ['tor', [0.34, 0.012], [0, 0, 0], [PI / 2, r, 0], '#e9e9e4']), ['tor', [0.24, 0.01], [0, 0, 0], [0, 0, 0], '#e9e9e4']])),
+  pisau: (P) => P.clone(P.build('pisau', [['box', [0.06, 0.012, 0.08], [0, 0, 0], [0, 0, 0], '#141418'], ...sym((x) => ['box', [0.12, 0.01, 0.045], [x * 0.08, 0, -0.012], [0, x * 0.35, 0], '#141418'])], 1)),
   peluit: (P) => P.clone(P.build('peluit', [['cyl', [0.022, 0.035], [-0.02, 0.0, 0.05], [0, 0, PI / 2], '#d9dde0'], ['box', [0.016, 0.014, 0.045], [-0.02, 0.012, 0.08], [0, 0, 0], '#d9dde0']], 1)),
   suntik: (P) => P.clone(P.build('suntik', [tube([0, 0, -0.1], [0, 0, 0.42], 0.1, '#cfe9ee'), tube([0, 0, -0.02], [0, 0, 0.36], 0.104, '#63d64a'), tube([0, 0, 0.42], [0, 0, 0.5], 0.05, '#e8eef0'), tube([0, 0, 0.5], [0, 0, 0.82], 0.012, '#c8ccd0'), tube([0, 0, -0.28], [0, 0, -0.1], 0.04, '#e8eef0'), ['cyl', [0.02, 0.12], [0, 0, -0.28], [PI / 2, 0, 0], '#e8eef0'], ['box', [0.2, 0.03, 0.02], [0, 0, -0.1], [0, 0, 0], '#e8eef0']], 1)),
   koper: (P) => P.clone(P.build('koper', [['box', [0.11, 0.32, 0.44], [0, -0.22, 0], [0, 0, 0], '#4a2614'], ['box', [0.12, 0.03, 0.45], [0, -0.2, 0], [0, 0, 0], '#2c150a'], ['box', [0.03, 0.03, 0.16], [0, -0.01, 0], [0, 0, 0], '#2c150a'], ['box', [0.125, 0.04, 0.03], [0, -0.1, 0.13], [0, 0, 0], '#d9b23c'], ['box', [0.125, 0.04, 0.03], [0, -0.1, -0.13], [0, 0, 0], '#d9b23c']])),

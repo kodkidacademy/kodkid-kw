@@ -1,6 +1,12 @@
 # KW - Konoha Wrestling
 
-Game gulat 3D multiplayer (maks. 4 pemain, slot kosong bisa diisi bot). Babylon.js di browser, Node.js + WebSocket di server, MySQL untuk statistik.
+Game gulat 3D multiplayer (maks. 6 pemain, slot kosong bisa diisi bot). Babylon.js di browser, Node.js + WebSocket di server, MySQL untuk statistik.
+
+## Mode
+
+- **Rumble**: semua lawan semua. **Tag-Team**: 3 lawan 3.
+- **Survival**: semua pemain satu tim melawan gelombang (wave) musuh acak, maksimal 6 musuh per wave dan makin sulit. Sesekali muncul karakter rahasia (Manusia Laba-Laba, Bang Kalong, Si Ijo Ngamuk, Om Besi, Mas Cakar). Tanpa endless, wave berlanjut sampai semua pemain tumbang; skornya wave yang dicapai. Dengan endless, pemain tidak bisa mati.
+- **Kotak rahasia** (semua mode): tiap 1 menit kotak kayu jatuh di tengah ring. Tekan E di dekatnya untuk senjata rahasia acak (AK47, bazoka, katana, topeng laser, topeng jaring, sarung tangan raksasa, cakar, pisau rahasia) yang berlaku 1 menit. J untuk menembak/menyerang.
 
 ## Menjalankan
 

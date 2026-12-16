@@ -13,7 +13,7 @@ const TABLES = [
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   `CREATE TABLE IF NOT EXISTS matches (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, mode ENUM('rumble','tag') NOT NULL, endless TINYINT(1) NOT NULL DEFAULT 0,
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, mode ENUM('rumble','tag','survival') NOT NULL, endless TINYINT(1) NOT NULL DEFAULT 0,
     finish VARCHAR(20) NULL, duration INT UNSIGNED NOT NULL DEFAULT 0, played_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, KEY (played_at)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   `CREATE TABLE IF NOT EXISTS match_players (
@@ -22,7 +22,10 @@ const TABLES = [
     PRIMARY KEY (match_id, slot), KEY (player_id),
     FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE, FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE SET NULL
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  // pembaruan untuk database lama
+  `ALTER TABLE matches MODIFY mode ENUM('rumble','tag','survival') NOT NULL`,
 ];
+const COLUMNS = [`ALTER TABLE players ADD COLUMN best_wave SMALLINT UNSIGNED NOT NULL DEFAULT 0`];
 
 export async function connect() {
   if (pool || busy) return !!pool; busy = true;
@@ -30,6 +33,7 @@ export async function connect() {
     const c = await mysql.createConnection({ ...CFG, connectTimeout: 4000 });
     await c.query(`CREATE DATABASE IF NOT EXISTS \`${NAME}\` CHARACTER SET utf8mb4`).catch((e) => { if (!/ACCESS_DENIED/.test(e.code)) throw e; }); await c.end(); // di hosting, database dibuat lewat panel
     const p = mysql.createPool({ ...CFG, database: NAME, connectionLimit: 5 }); for (const t of TABLES) await p.query(t);
+    for (const t of COLUMNS) await p.query(t).catch((e) => { if (e.code !== 'ER_DUP_FIELDNAME') throw e; });
     pool = p; warned = false; console.log(`[db] MySQL tersambung: ${NAME}@${CFG.host}:${CFG.port}`);
   } catch (e) { if (!warned) { warned = true; console.warn(`[db] MySQL belum bisa dipakai (${e.code || e.message}). Game tetap jalan tanpa statistik; dicoba lagi tiap 15 detik.`); } }
   busy = false; return !!pool;
@@ -47,7 +51,7 @@ export const login = (name) => run(async (db) => {
 }, null);
 
 export const leaderboard = () => run(async (db) => {
-  const [r] = await db.query('SELECT nickname, wins, losses, pins, kos, damage FROM players WHERE wins + losses > 0 ORDER BY wins DESC, pins + kos DESC, damage DESC LIMIT 20'); return r;
+  const [r] = await db.query('SELECT nickname, wins, losses, pins, kos, damage, best_wave FROM players WHERE wins + losses > 0 OR best_wave > 0 ORDER BY wins DESC, best_wave DESC, pins + kos DESC, damage DESC LIMIT 20'); return r;
 }, null);
 
 // rows: [{slot, pid, name, bot, char, team, place, won (null = endless), dmg, pins, kos}]
@@ -59,7 +63,7 @@ export const saveMatch = (m, rows) => run(async (db) => {
     for (const p of rows) {
       const won = p.won === null ? null : p.won ? 1 : 0;
       await c.execute('INSERT INTO match_players (match_id, slot, player_id, name, is_bot, fighter, team, place, won, damage, pins, kos) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', [r.insertId, p.slot, p.pid ?? null, p.name, p.bot ? 1 : 0, p.char, p.team, p.place || null, won, Math.round(p.dmg), p.pins, p.kos]);
-      if (p.pid) await c.execute('UPDATE players SET wins = wins + ?, losses = losses + ?, pins = pins + ?, kos = kos + ?, damage = damage + ?, play_seconds = play_seconds + ? WHERE id = ?', [won === 1 ? 1 : 0, won === 0 ? 1 : 0, p.pins, p.kos, Math.round(p.dmg), Math.round(m.duration), p.pid]);
+      if (p.pid) await c.execute('UPDATE players SET wins = wins + ?, losses = losses + ?, pins = pins + ?, kos = kos + ?, damage = damage + ?, play_seconds = play_seconds + ?, best_wave = GREATEST(best_wave, ?) WHERE id = ?', [won === 1 ? 1 : 0, won === 0 ? 1 : 0, p.pins, p.kos, Math.round(p.dmg), Math.round(m.duration), m.wave || 0, p.pid]);
     }
     await c.commit(); return true;
   } catch (e) { await c.rollback().catch(() => {}); throw e; } finally { c.release(); }

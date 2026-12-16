@@ -147,3 +147,23 @@ export const ENTR_WALK = { // gaya jalan saat entrance: pose lengan tambahan + p
   bakso: { R: [0.12, -0.5, 0.62, 10, 0, 0, 1, 0], L: [0.12, -0.5, 0.62, 10, 0, 0, 1, 0], sp: 12, prop: { root: 'gerobak' } }, nasgor: { R: [0.1, -0.2, 0.5, 10, 10, 0, 1, 4], prop: { R: 'wajan' } }, ketoprak: { R: [0.12, 0.2, -0.05, 60, -40, 0, 1, 6], prop: { R: 'ulekan' } },
   gorengan: { L: [0.1, 0.35, 0.3, 30, 0, 0, 0.2, 8], bounce: 1, prop: { R: 'kipas' } }, gojek: { ride: 1, prop: { root: 'motor' } }, pegawai: { slump: 1, sp: 26, prop: { L: 'dompet' } },
 };
+
+// ---------- karakter secret: pakai ulang koreografi yang mirip
+Object.assign(SPC, {
+  laba: SPC.bakso, kalong: SPC.bakso, ijo: SPC.ketoprak, cakar: SPC.pegawai,
+  besi: S([[0, {}], [0.32, { hip: [0, 0.9, -0.06], rot: [-4, 0, 0], sp: [-10, 0, 0], nk: [-6, 0, 0], ...both([-0.12, 0.12, 0.98, 5, -75, 0, 0, 8]), lf: [0.15, 0, 0.32], mo: 0.4 }], [1.0, { hip: [0, 0.89, -0.08], sp: [-14, 0, 0] }], [1.55, { hip: [0, 0.9, -0.06] }], [1.9, { b: 1 }]]),
+});
+for (const [id, from] of [['laba', 'gorengan'], ['kalong', 'tentara'], ['ijo', 'pegawai'], ['besi', 'koruptor'], ['cakar', 'nasgor']]) SHOW[id] = { ...SHOW[from], prop: null };
+STRIKE.katana = STRIKE.wswing;
+
+// ---------- senjata rahasia: gerakan menembak & pose saat memegangnya
+const AIM = { hip: [0, 0.93, 0], rot: [4, 0, 0], sp: [2, 0, 0], nk: [-4, 0, 0], R: [0.06, 0.02, 0.62, 30, 0, 0, 1, 4], L: [-0.26, 0.02, 0.86, 20, 0, 0, 1, 4] };
+const KICK = { sp: [-6, 0, 0], R: [0.06, 0.04, 0.5], L: [-0.26, 0.05, 0.76] };
+export const SHOOT = {
+  ak47: mk([[0, AIM], ...[0.06, 0.17, 0.28].flatMap((t) => [[t, KICK], [t + 0.06, AIM]]), [0.5, AIM]]),
+  bazoka: mk([[0, { hip: [0, 0.9, 0], rot: [6, 0, 0], sp: [4, 0, 0], R: [0.2, 0.52, 0.18, 60, 0, 0, 1, 10], L: [-0.08, 0.32, 0.55, 20, 0, 0, 1, 4], lf: [0.15, 0, 0.3] }], [0.35, { hip: [0, 0.9, -0.12], rot: [-6, 0, 0], sp: [-10, 0, 0], nk: [8, 0, 0], mo: 0.6 }], [0.55, { hip: [0, 0.9, -0.05], rot: [2, 0, 0], sp: [0, 0, 0], mo: 0.2 }], [0.9, { b: 1 }]]),
+  tbesi: mk([[0, {}], [0.18, { hip: [0, 0.95, -0.03], sp: [-12, 0, 0], nk: [-14, 0, 0], ...both([0.3, -0.62, 0.1, 20, 0, 0, 1, 4]), mo: 0.2, ey: -0.2 }], [0.5, { nk: [-12, 0, 0] }], [0.7, { b: 1 }]]),
+  tlaba: mk([[0, {}], [0.12, { rot: [4, 20, 0], R: [-0.05, 0.12, 0.55, 30, 0, 0, 0.2, 6] }], [0.2, { hip: [0, 0.93, 0.06], rot: [6, -6, 0], R: [-0.05, 0.14, 1.0, 5, -70, 0, 0, 8], mo: 0.5 }], [0.55, { b: 1 }]]),
+  tkalong: mk([[0, {}], [0.12, { hip: [0.02, 0.92, -0.04], rot: [4, 44, 0], sp: [2, 20, 0], nk: [0, -56, 0], R: [0.45, 0.25, -0.2, 40, 0, 0, 1, 10] }], [0.24, { hip: [-0.02, 0.92, 0.1], rot: [10, -24, 0], sp: [8, -18, 0], nk: [-6, 36, 0], R: [-0.1, 0.12, 0.98, 10, 0, 0, 0, 6], mo: 0.7 }], [0.6, { b: 1 }]]),
+};
+export const GEAR_OV = { ak47: { R: [0.06, -0.06, 0.5, 30, 0, 0, 1, 4], L: [-0.24, -0.05, 0.72, 20, 0, 0, 1, 4] }, bazoka: { R: [0.2, 0.52, 0.18, 60, 0, 0, 1, 10] } };

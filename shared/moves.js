@@ -21,6 +21,7 @@ export const STRIKES = {
   wswing: { dur: 0.78, hit: 0.34, range: 1.55, dmg: 1, r: 'heavy', at: 'side', step: 1.0 },
   wsmash: { dur: 0.9, hit: 0.42, range: 1.5, dmg: 1.25, r: 'launch', at: 'head', step: 1.2 },
   knee: { dur: 0.42, hit: 0.18, range: 9, dmg: 4, r: 'hold', at: 'gut', step: 0 },
+  katana: { dur: 0.7, hit: 0.3, range: 1.8, dmg: 12, r: 'heavy', at: 'side', step: 1.1 },
 };
 
 // Bantingan berpasangan. a/v: posisi akhir relatif penyerang (x kanan, z depan, yaw derajat), face 'u' telentang / 'd' tengkurap
@@ -37,7 +38,23 @@ export const PAIRS = {
 export const SPECIALS = {
   polisi: { dur: 2.2 }, tentara: { dur: 1.9 }, dokter: { dur: 1.6 }, koruptor: { dur: 1.5 }, bakso: { dur: 1.8 },
   nasgor: { dur: 1.85 }, ketoprak: { dur: 1.75 }, gorengan: { dur: 1.4 }, gojek: { dur: 2.6 }, pegawai: { dur: 2.5 },
+  laba: { dur: 1.8 }, kalong: { dur: 1.8 }, ijo: { dur: 1.75 }, besi: { dur: 1.9 }, cakar: { dur: 2.5 },
 };
+
+// Senjata rahasia dari kotak kayu. shot = ditembakkan dengan tombol Pukul (dur = lama gerakan, at = saat keluar, cd = jeda tembak)
+// fist = pukulan biasa jadi lebih sakit (mul), melee = sabetan senjata tajam
+export const SECRET = {
+  ak47: { name: 'AK-47', shot: { dur: 0.5, at: [0.06, 0.17, 0.28], cd: 0.15 } },
+  bazoka: { name: 'Bazoka', shot: { dur: 0.9, at: [0.35], cd: 1.1 } },
+  katana: { name: 'Katana', melee: 1 },
+  tbesi: { name: 'Topeng Om Besi', shot: { dur: 0.7, at: [0.25], cd: 0.5 }, skill: 'Laser mata' },
+  tlaba: { name: 'Topeng Laba-Laba', shot: { dur: 0.55, at: [0.2], cd: 0.7 }, skill: 'Tembak jaring' },
+  gijo: { name: 'Sarung Tangan Si Ijo', fist: { mul: 2.1, up: 1 }, skill: 'Tangan raksasa' },
+  gcakar: { name: 'Sarung Tangan Mas Cakar', fist: { mul: 1.7, bleed: 2.5 }, skill: 'Cakar panjang' },
+  tkalong: { name: 'Topeng Bang Kalong', shot: { dur: 0.6, at: [0.22], cd: 0.5 }, skill: 'Lempar pisau rahasia' },
+};
+export const SW_TIME = 60;     // lama pakai senjata rahasia (detik)
+export const CRATE_EVERY = 60; // kotak kayu jatuh tiap ... detik
 
 // big = dipukul dari atas dua tangan; uses = tahan berapa pukulan
 export const ITEMS = {

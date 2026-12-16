@@ -2,7 +2,7 @@
 // Alur: klip/langkah prosedural -> target kanal -> pegas (inersia, overshoot) -> IK -> tulang.
 import { Body } from './body.js';
 import { N, pose } from './pose.js';
-import { GUARD, RELAX, LIE_U, LIE_D, STRIKE, HIT, FALL, JOLT, GETUP, LOCK, PAIR_A, PAIR_V, MISC, SPC, SHOW, SPC_PROP, ENTR_WALK, sample } from './clips.js';
+import { GUARD, RELAX, LIE_U, LIE_D, STRIKE, HIT, FALL, JOLT, GETUP, LOCK, PAIR_A, PAIR_V, MISC, SPC, SHOW, SPC_PROP, ENTR_WALK, SHOOT, GEAR_OV, sample } from './clips.js';
 import { CHAR } from '../shared/characters.js';
 import { J } from '../shared/rig.js';
 import { PAIRS, STRIKES, ITEMS, ENTR, RING_H } from '../shared/moves.js';
@@ -28,8 +28,8 @@ export class Fighter {
     this.time = Math.random() * 50; this.seed = Math.random() * 100; this.phase = 0; this.gk = 0; this.moving = 0; this.lvx = this.lvz = 0; this.pv = [0, 0, 0]; this.held = {}; this.jb = [0, 0, 0]; this.jv = [0, 0, 0]; this.jh = [0, 0]; this.jhv = [0, 0]; this.prevC = null; this.blink = 2; this.hurtK = 0; this.grab = { R: { p: [0, 0, 0], w: 0 }, L: { p: [0, 0, 0], w: 0 } }; this.impact = [0, 0];
     const h = 0.115; this.feet = [1, -1].map((s) => ({ s, x: s * h, z: 0, y: 0, yaw: 0, pitch: 0, sw: 0, t: 0, T: 0.3, sx: 0, sz: 0, sy: 0, syaw: 0 })); this.mode = 'loco'; this.placeFeet(); this.visible = true;
   }
-  dispose() { for (const k in this.held) this.held[k].m.dispose(); this.body.dispose(); }
-  setVisible(v) { if (this.visible === v) return; this.visible = v; this.mesh.setEnabled(v); for (const k in this.held) this.held[k].m.setEnabled(v); }
+  dispose() { for (const k in this.held) this.held[k].m.dispose(); this.gear(null); this.body.dispose(); }
+  setVisible(v) { if (this.visible === v) return; this.visible = v; this.mesh.setEnabled(v); for (const k in this.held) this.held[k].m.setEnabled(v); for (const g of this.gr || []) g.m.setEnabled(v); }
   teleport(x, y, z, yaw) { this.x = x; this.y = y; this.z = z; this.yaw = yaw; this.lvx = this.lvz = 0; this.v.set(RELAX); this.d.fill(0); this.mode = 'loco'; this.placeFeet(); this.prevC = null; }
   placeFeet() { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); for (const f of this.feet) { const h = f.s * 0.12 * this.rig.s; f.x = this.x + c * h; f.z = this.z - s * h; f.y = 0; f.yaw = this.yaw; f.pitch = 0; f.sw = 0; } }
 
@@ -79,6 +79,7 @@ export class Fighter {
       case 'climb': clip = MISC['climb' + mv]; sp = 'snap'; break;
       case 'corner': clip = MISC['corner' + mv]; break;
       case 'spc': clip = SPC[mv]; sp = 'snap'; break;
+      case 'shoot': clip = SHOOT[mv]; sp = 'snap'; break;
       case 'taunt': clip = SHOW[this.id]; break;
       case 'win': clip = SHOW[this.id]; break;
       case 'show': clip = SHOW[this.id]; break;
@@ -158,11 +159,11 @@ export class Fighter {
     this.x += (tx - this.x) * k; this.z += (tz - this.z) * k; this.y += (row[1] - this.y) * (1 - Math.exp(-(this.st === 'free' ? 14 : 34) * dt)); this.yaw += angDiff(row[3], this.yaw) * k;
     const vx = row[4], vz = row[5], fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); const near = W.near?.(this), K = near || this.st === 'block' ? 1 : 0; this.gk += (K - this.gk) * (1 - Math.exp(-5 * dt)); this.hurtK += ((row[12] < this.c.hp * 0.3 && row[12] > 0 ? 1 : 0) - this.hurtK) * 0.05;
     const sp = this.choose(dt, W);
-    if (this.loco) { if (this.mode !== 'loco') { this.syncFeet(); this.mode = 'loco'; } const look = near ? angDiff(Math.atan2(near.x - this.x, near.z - this.z), this.yaw) * R2D : 0; this.walk(dt, vx, vz, { item: row[15] ? W.itemType?.(row[15]) : null, hurt: this.hurtK, look, whip: this.st === 'whip', ...this.ext }); }
+    if (this.loco) { if (this.mode !== 'loco') { this.syncFeet(); this.mode = 'loco'; } const look = near ? angDiff(Math.atan2(near.x - this.x, near.z - this.z), this.yaw) * R2D : 0, sw = row[23]; this.walk(dt, vx, vz, { item: row[15] ? W.itemType?.(row[15]) : sw === 'katana' ? 'katana' : null, hurt: this.hurtK, look, whip: this.st === 'whip', ov: GEAR_OV[sw], ...this.ext }); }
     else this.mode = 'clip';
     this.finish(dt, sp, vx, vz);
     this.lvx = (this.x - px) / dt; this.lvz = (this.z - pz) / dt;
-    const it = row[15] ? W.item?.(row[15]) : null; this.hold(it, dt); this.equip(this.st === 'spc' ? SPC_PROP[this.mv] : ['taunt', 'win', 'show'].includes(this.st) && !it ? SHOW[this.id].prop : this.extProp);
+    const it = row[15] ? W.item?.(row[15]) : null; this.hold(it, dt); this.gear(row[23] || null); this.equip(this.st === 'spc' ? SPC_PROP[this.mv] : ['taunt', 'win', 'show'].includes(this.st) && !it ? SHOW[this.id].prop : this.extProp);
   }
   finish(dt, sp, vx, vz) {
     const { v, d, tg } = this, P = SP[sp], fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
@@ -190,6 +191,19 @@ export class Fighter {
     if (big) { // dua tangan: barang memanjang menjauhi bahu
       const a = this.handFrame('R').p, b = this.handFrame('L').p, c = mul(add(a, b), 0.5), sh = mul(add(this.body.world(J.armR), this.body.world(J.armL)), 0.5), Q = qmul(this.body.q, this.body.sol.wq[J.chest]), rt = qrot(Q, [1, 0, 0]); let y = norm(sub(c, sh)); const up = qrot(Q, [0, 1, 0]); y = norm(add(mul(y, 0.75), mul(up, 0.65))); const x = norm(sub(rt, mul(y, dot(rt, y)))), z = cross(x, y), q = qbasis(x, y, z), cc = add(c, mul(y, 0.06)); m.position.set(cc[0], cc[1], cc[2]); m.rotationQuaternion.set(...q);
     } else { const h = this.handFrame('R'); m.position.set(...h.p); m.rotationQuaternion.set(...h.q); }
+  }
+  // ---------- senjata rahasia: dipasang di tangan, bahu, atau kepala
+  gear(k) {
+    if (this.gk2 !== k) { for (const g of this.gr || []) g.m.dispose(); this.gk2 = k; this.gr = k ? this.props.gear(k, this.rig.s) : []; for (const g of this.gr) g.m.setEnabled(this.visible); }
+    if (!k || !this.visible) return; const b = this.body, yq = [0, Math.sin(this.yaw / 2), 0, Math.cos(this.yaw / 2)];
+    for (const g of this.gr) {
+      let p, q;
+      if (g.at === 'head') { const j = J.head; q = qmul(b.q, b.sol.wq[j]); p = b.world(j); }
+      else if (g.at === 'gun') { p = this.handFrame('R').p; q = yq; }
+      else if (g.at === 'bahu') { p = add(b.world(J.armR), qrot(yq, [0.02, 0.1, 0.05])); q = yq; }
+      else ({ p, q } = this.handFrame(g.at));
+      g.m.position.set(p[0], p[1], p[2]); g.m.rotationQuaternion.set(q[0], q[1], q[2], q[3]);
+    }
   }
   equip(want) {
     for (const k in this.held) if (!want || want[k] !== this.held[k].n) { this.held[k].m.dispose(); delete this.held[k]; }
