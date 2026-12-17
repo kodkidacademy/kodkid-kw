@@ -29,21 +29,34 @@ const server = http.createServer(async (q, a) => {
   } catch { a.writeHead(400); a.end(); }
 });
 
-const online = new Map(); // nickname -> client
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048 });
+const online = new Map(); let seq = 0; // nickname -> client; seq = id klien untuk obrolan suara
+// Obrolan suara: WebRTC antar pemain satu room; server hanya meneruskan sinyal. TURN opsional lewat .env.
+const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, ...(process.env.TURN_URL ? [{ urls: process.env.TURN_URL.split(','), username: process.env.TURN_USER || '', credential: process.env.TURN_PASS || '' }] : [])];
+// Suara cadangan saat WebRTC gagal: [jumlah tujuan][id tujuan uint32 LE ...][audio µ-law] diteruskan sebagai [id pengirim uint32 LE][audio],
+// hanya ke tujuan satu room yang suaranya aktif, dan hanya selama pengirim menahan tombol bicara.
+function relayVoice(c, d) {
+  const r = c.room, n = d[0], h = 1 + 4 * n; if (!r || !c.voice || !c.talk || !n || n > 8 || d.length <= h || d.length > h + 4000) return;
+  const to = new Set(); for (let i = 0; i < n; i++) to.add(d.readUInt32LE(1 + 4 * i));
+  const out = Buffer.allocUnsafe(4 + d.length - h); out.writeUInt32LE(c.id, 0); d.copy(out, 4, h);
+  for (const q of r.humans()) if (q !== c && q.voice && to.has(q.id) && q.ws.readyState === 1 && q.ws.bufferedAmount < 65536) q.ws.send(out);
+}
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16384 }); // SDP obrolan suara bisa beberapa KB
 wss.on('connection', (ws) => {
-  ws._socket?.setNoDelay(true); const c = { ws, name: null, pid: null, room: null, char: null, n: 0 }; ws.alive = true; const say = (o) => ws.readyState === 1 && ws.send(JSON.stringify(o)), err = (msg) => msg && say({ t: 'err', msg });
+  ws._socket?.setNoDelay(true); const c = { id: ++seq, voice: false, ws, name: null, pid: null, room: null, char: null, n: 0 }; ws.alive = true; const say = (o) => ws.readyState === 1 && ws.send(JSON.stringify(o)), err = (msg) => msg && say({ t: 'err', msg });
   const rate = setInterval(() => { c.n = 0; }, 1000);
   ws.on('pong', () => { ws.alive = true; }); ws.on('error', () => {});
   ws.on('close', () => { clearInterval(rate); c.room?.remove(c); if (c.name && online.get(c.name.toLowerCase()) === c) online.delete(c.name.toLowerCase()); });
-  ws.on('message', async (d) => {
-    if (++c.n > 120) return; let m; try { m = JSON.parse(d); } catch { return; } if (!m || typeof m !== 'object') return; const r = c.room;
+  ws.on('message', async (d, bin) => {
+    if (++c.n > 150) return; if (bin) return relayVoice(c, d); let m; try { m = JSON.parse(d); } catch { return; } if (!m || typeof m !== 'object') return; const r = c.room;
     if (m.t === 'i') return r?.input(c, m);
+    if (m.t === 'vc') { c.voice = !!m.on; if (!c.voice) r?.talk(c, false); return r?.sync(); }
+    if (m.t === 'rtc') { const to = r?.humans().find((q) => q.id === m.to); if (to && c.voice && to.voice && to.ws.readyState === 1 && m.d && typeof m.d === 'object') to.ws.send(JSON.stringify({ t: 'rtc', from: c.id, d: m.d })); return; }
+    if (m.t === 'bicara') return c.voice && r?.talk(c, !!m.on);
     if (m.t === 'ping') return say({ t: 'pong', k: m.k });
     if (m.t === 'hello') {
       const name = String(m.name || '').replace(/[^\p{L}\p{N} _.-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 12); if (name.length < 2) return err('Nama minimal 2 huruf.'); const key = name.toLowerCase(), old = online.get(key);
       if (old && old !== c) { if (old.token && old.token === m.token) { old.ws.close(4001, 'ganti'); old.room?.remove(old); } else return err('Nama itu sedang dipakai pemain lain yang online. Pilih nama lain.'); }
-      if (c.name) online.delete(c.name.toLowerCase()); c.name = name; c.token = String(m.token || '').slice(0, 40); online.set(key, c); c.pid = null; const p = await db.login(name); c.pid = p?.id ?? null; return say({ t: 'me', name, stats: p && { wins: p.wins, losses: p.losses, pins: p.pins, kos: p.kos } });
+      if (c.name) online.delete(c.name.toLowerCase()); c.name = name; c.token = String(m.token || '').slice(0, 40); online.set(key, c); c.pid = null; const p = await db.login(name); c.pid = p?.id ?? null; return say({ t: 'me', id: c.id, ice: ICE, name, stats: p && { wins: p.wins, losses: p.losses, pins: p.pins, kos: p.kos } });
     }
     if (!c.name) return err('Isi nama dulu.');
     switch (m.t) {

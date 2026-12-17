@@ -9,6 +9,10 @@ Game gulat 3D multiplayer (maks. 6 pemain, slot kosong bisa diisi bot). Babylon.
 - **Arena**: Gedung, Pasar Tradisional, Dalam Mall, Pegunungan Sejuk, atau Acak. Dipilih di pengaturan Lawan Bot, atau oleh host di room. Yang berubah hanya latar dan penonton; ring tetap sama.
 - **Kotak rahasia** (semua mode): tiap 1 menit kotak kayu jatuh di tengah ring. Tekan E di dekatnya untuk senjata rahasia acak (AK47, bazoka, katana, topeng laser, topeng jaring, sarung tangan raksasa, cakar, pisau rahasia) yang berlaku 1 menit. J untuk menembak/menyerang.
 
+## Obrolan suara (tekan-untuk-bicara)
+
+Default mati; nyalakan di menu atau lobby room lalu izinkan mikrofon. Suara hanya terkirim selama V (atau tombol 🎤 di layar sentuh) ditahan, dan hanya ke pemain satu room yang juga menyalakannya. Selama aktif musik entrance mati; efek suara, penonton, dan komentator diredam ke 40% saat ada yang bicara. Tiap pemain bisa dibisukan (tombol 🔊 di lobby atau ketuk namanya saat bicara). Suara dikirim langsung antar pemain (WebRTC, `client/voice.js`, sama dengan KR); server hanya meneruskan sinyal. Butuh HTTPS (atau localhost). Bila sebagian pemain di jaringan seluler/kantor tidak saling dengar, isi `TURN_URL`, `TURN_USER`, `TURN_PASS` di `.env` dengan server TURN. Bila WebRTC ke seorang pemain tetap gagal dalam 8 detik (mis. port UDP diblokir), suara ke pemain itu otomatis dialihkan lewat WebSocket game (audio 16 kHz µ-law, ~16 KB/detik per pembicara, hanya selama tombol bicara ditahan), jadi tetap terdengar walau tanpa TURN.
+
 ## Menjalankan
 
 1. Nyalakan **MySQL** di XAMPP Control Panel. Database `kw_game` dan tabelnya dibuat otomatis. Tanpa MySQL game tetap jalan, hanya statistik yang tidak tersimpan.

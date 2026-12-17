@@ -9,6 +9,7 @@ import { Fighter } from './fighter.js';
 import { loadGeom } from './body.js';
 import { SHOW, ENTR_WALK } from './clips.js';
 import { UI, $, esc } from './ui.js';
+import { Voice } from './voice.js';
 import { CHAR, PICK, SECRETS } from '../shared/characters.js';
 import { ITEMS, PAIRS, ENTR, RING, SECRET } from '../shared/moves.js';
 import { clamp, lerp, smooth } from '../shared/m3.js';
@@ -30,10 +31,10 @@ const G = { me: null, room: null, match: null, f: [], items: new Map(), snap: nu
 let ws, tries = 0; const token = (localStorage.kwToken ??= crypto.getRandomValues(new Uint32Array(4)).join('-'));
 export const send = (o) => { if (ws?.readyState === 1) { ws.send(JSON.stringify(o)); return true; } ui.toast('Koneksi ke server terputus. Menyambung lagi…'); return false; };
 function connect() {
-  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); ws.binaryType = 'arraybuffer';
   ws.onopen = () => { tries = 0; ui.online(true); if (localStorage.kwName) send({ t: 'hello', name: localStorage.kwName, token }); };
-  ws.onclose = (e) => { ui.online(false); if (G.match) endMatch(); if (G.room) { G.room = null; ui.home(); } G.me = null; if (e.code === 4001) { ui.toast('Nama ini dibuka di tab lain.'); return; } setTimeout(connect, Math.min(6000, 600 * 2 ** tries++)); };
-  ws.onmessage = (e) => { const m = JSON.parse(e.data); ({ s: onSnap, me: (q) => { G.me = q; ui.me(q); }, room: (q) => { G.room = q; if (!G.match) ui.room(q); }, out: () => { G.room = null; ui.home(); }, go: startMatch, end: onEnd, err: (q) => { ui.toast(q.msg); ui.err(q.msg); }, left: (q) => ui.toast(`${q.name} keluar. Bot menggantikannya.`), skip: (q) => { $('#skip').textContent = `Menunggu ${q.n}/${q.of}`; } })[m.t]?.(m); };
+  ws.onclose = (e) => { ui.online(false); voice.room(null); if (G.match) endMatch(); if (G.room) { G.room = null; ui.home(); } G.me = null; if (e.code === 4001) { ui.toast('Nama ini dibuka di tab lain.'); return; } setTimeout(connect, Math.min(6000, 600 * 2 ** tries++)); };
+  ws.onmessage = (e) => { if (typeof e.data !== 'string') return voice.pcm(e.data); const m = JSON.parse(e.data); ({ s: onSnap, me: (q) => { G.me = q; voice.hello(q); ui.me(q); }, rtc: (q) => voice.signal(q), bicara: (q) => voice.talk(q), room: (q) => { G.room = q; voice.room(q); if (!G.match) ui.room(q); }, out: () => { G.room = null; voice.room(null); ui.home(); }, go: startMatch, end: onEnd, err: (q) => { ui.toast(q.msg); ui.err(q.msg); }, left: (q) => ui.toast(`${q.name} keluar. Bot menggantikannya.`), skip: (q) => { $('#skip').textContent = `Menunggu ${q.n}/${q.of}`; } })[m.t]?.(m); };
 }
 
 // ---------- menu: pratinjau karakter di tengah ring
@@ -42,6 +43,7 @@ async function preview(id) {
 }
 function showRow(f, st) { f.feed([0, 1, 0, Math.PI - 0.25, 0, 0, st, 0, '', -1, ++f.n, 0, f.c.hp, 100, 0, 0, 'u', 1, 4, 0, 0, 0, 0], 0); f.pt = 0; }
 const ui = new UI({ send, audio, preview: (id) => { preview(id); }, stage: (id) => { if (id !== 'acak') arena.theme(id); }, G, low, leave: () => { send({ t: G.match && G.room?.host && G.match.cfg.endless ? 'stop' : 'leave' }); if (!(G.room?.host && G.match?.cfg.endless)) endMatch(); }, token });
+const voice = (ui.voice = new Voice({ send: (o) => ws?.readyState === 1 && ws.send(JSON.stringify(o)), sendBin: (b) => ws?.readyState === 1 && ws.bufferedAmount < 65536 && ws.send(b), audio, toast: (t) => ui.toast(t) }));
 const input = new Input(document.body, () => { if (G.match && G.snap?.ph === 'entrance') return; });
 addEventListener('pointerdown', () => audio.init(), { capture: true }); addEventListener('keydown', (e) => { audio.init(); if (G.match && G.snap?.ph === 'entrance' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); send({ t: 'skip' }); } }, { capture: true });
 $('#skip').onclick = () => send({ t: 'skip' });
@@ -62,19 +64,19 @@ async function roster(ro) { // Survival: musuh wave baru menempati slot lama
   }
 }
 function clearMatch() { for (const f of G.f) f.dispose(); G.f = []; for (const i of G.items.values()) i.dispose(); G.items.clear(); fx.clear(); G.crate?.m.dispose(); G.crate = null; }
-function endMatch() { G.match = null; G.snap = null; clearMatch(); audio.stopMusic(); audio.duck = false; input.enable(false); ui.endMatch(); G.prevId = null; preview(ui.sel); }
+function endMatch() { G.match = null; G.snap = null; clearMatch(); audio.stopMusic(); audio.hush = false; input.enable(false); ui.endMatch(); G.prevId = null; preview(ui.sel); }
 function onEnd(m) { const players = G.match?.players, me = G.match?.me; endMatch(); if (players) ui.result(m, players, me); if (G.room) ui.room({ ...G.room, play: false }); }
 function onSnap(s) {
   if (!G.match) return; G.snap = s; G.snapAt = performance.now(); if (!G.f.length) return;
   for (const it of s.it) { let m = G.items.get(it[0]); if (!m || m.type !== it[1]) { m?.dispose(); m = props.item(it[1]); m.x = it[2]; m.y = it[3]; m.z = it[4]; G.items.set(it[0], m); } m.row = it; } const ids = new Set(s.it.map((i) => i[0])); for (const [id, m] of G.items) if (!ids.has(id)) { m.dispose(); G.items.delete(id); }
   if (s.ro) roster(s.ro);
   if (s.cr) { if (G.crate?.id !== s.cr[0]) { G.crate?.m.dispose(); G.crate = { id: s.cr[0], m: props.make('kotak'), y: s.cr[2] }; } G.crate.row = s.cr; } else if (G.crate) { fx.emit('chip', G.crate.row[1], G.crate.row[2] + 0.4, G.crate.row[3], 20); G.crate.m.dispose(); G.crate = null; }
-  fx.sync(s.b, s.p, props); if (s.ph === 'entrance') { entrance(s); return; } if (G.ent !== 99) { G.ent = 99; audio.stopMusic(); audio.duck = false; ui.entrance(null); arena.tron('KW', 'KONOHA WRESTLING', '#e2312d'); for (const f of G.f) { f.ext = null; f.extProp = null; f.row = null; f.setVisible(true); } if (s.ph === 'ready') { ui.big('SIAP?', 1.6); audio.say('Siap!', { now: true }); } }
+  fx.sync(s.b, s.p, props); if (s.ph === 'entrance') { entrance(s); return; } if (G.ent !== 99) { G.ent = 99; audio.stopMusic(); audio.hush = false; ui.entrance(null); arena.tron('KW', 'KONOHA WRESTLING', '#e2312d'); for (const f of G.f) { f.ext = null; f.extProp = null; f.row = null; f.setVisible(true); } if (s.ph === 'ready') { ui.big('SIAP?', 1.6); audio.say('Siap!', { now: true }); } }
   s.f.forEach((r, i) => { const f = G.f[i]; if (f.id !== G.match.players[i].char) { f.setVisible(false); return; } f.setVisible(r[6] !== 'gone'); f.feed(r, 0); }); for (const e of s.e) event(e); ui.hud(s, G.match);
 }
 function entrance(s) {
   const i = s.ix, f = G.f[i]; if (!f) return; const t = s.pt, w = ENTR_WALK[f.id], z0 = 15.8, z1 = 5.7, u = clamp(t / ENTR.walk, 0, 1), c = f.c;
-  if (G.ent !== i) { G.ent = i; G.f.forEach((o, k) => { if (k !== i) { o.ext = null; o.extProp = null; o.setVisible(k < i); } }); f.setVisible(true); f.row = null; f.n = 0; f.ph = ''; audio.music(f.id); audio.duck = false; audio.react('cheer', 0.8); arena.hype = 0.9; arena.tron(c.name.toUpperCase(), c.role.toUpperCase(), c.color); ui.entrance(f.info, c); audio.say(`Inilah, ${c.role}! ${c.name}!`, { now: true, rate: 0.95, pitch: 0.6 }); for (const x of [-1.9, 1.9]) fx.emit('spark', x, 0.6, 14, 30); }
+  if (G.ent !== i) { G.ent = i; G.f.forEach((o, k) => { if (k !== i) { o.ext = null; o.extProp = null; o.setVisible(k < i); } }); f.setVisible(true); f.row = null; f.n = 0; f.ph = ''; audio.music(f.id); audio.hush = false; audio.react('cheer', 0.8); arena.hype = 0.9; arena.tron(c.name.toUpperCase(), c.role.toUpperCase(), c.color); ui.entrance(f.info, c); audio.say(`Inilah, ${c.role}! ${c.name}!`, { now: true, rate: 0.95, pitch: 0.6 }); for (const x of [-1.9, 1.9]) fx.emit('spark', x, 0.6, 14, 30); }
   const walk = t < ENTR.walk, ride = w.ride && walk, ph = walk ? 'walk' : 'show', sp = walk ? (z0 - z1) / ENTR.walk : 0; if (f.ph !== ph) { f.ph = ph; f.n++; f.t0 = t; if (!walk) { fx.emit('conf', 0, 2.4, z1 - 0.4, 40); audio.react('cheer', 1); } }
   f.ext = walk ? { ov: w, march: w.march } : null; f.extProp = walk ? w.prop : null; const y = 0.06;
   f.feed([0, y, lerp(z0, z1, u), Math.PI, 0, -sp, ride ? 'spc' : walk ? 'free' : 'show', ride ? 1 : t - f.t0, ride ? f.id : '', -1, f.n, 0, f.c.hp, 100, 0, 0, 'u', 0, 4, 0, 0, 0, 0], 0); if (ride) f.ct = 1;

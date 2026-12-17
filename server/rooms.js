@@ -25,14 +25,16 @@ export class Room {
     let i = this.slots.findIndex((s) => !s); if (i < 0) i = this.slots.findIndex((s) => s.bot); if (i < 0) return `Room sudah penuh (${SLOTS} pemain).`;
     const ok = (id) => CHAR[id] && !CHAR[id].secret; this.slots[i] = { c, name: c.name, char: ok(char) ? char : ok(c.char) ? c.char : this.freeChar() }; c.room = this; this.host ??= c; this.sync(); return null;
   }
+  talk(c, on) { if (c.talk === on) return; c.talk = on; this.send({ t: 'bicara', id: c.id, name: c.name, on }); }
   remove(c) {
+    if (c.talk) this.talk(c, false);
     const i = this.slots.findIndex((s) => s?.c === c); if (i < 0) return; c.room = null; const s = this.slots[i];
     if (this.sim) { const f = this.sim.f[s.fi]; f.bot = true; f.level = this.cfg.level; f.name = s.name + ' (bot)'; this.slots[i] = { bot: true, name: s.name, char: s.char, fi: s.fi }; this.send({ t: 'left', i: s.fi, name: s.name }); } else this.slots[i] = null;
     const h = this.humans(); if (!h.length) return this.destroy(); if (this.host === c) this.host = h[0]; this.sync(); this.trySkip();
   }
   destroy() { clearInterval(this.timer); this.sim = null; rooms.delete(this.code); }
   sync() {
-    const base = { t: 'room', code: this.code, cfg: this.cfg, play: !!this.sim, slots: this.slots.map((s) => s && { name: s.name, char: s.char, bot: !!s.bot, host: s.c === this.host && !!s.c }) };
+    const base = { t: 'room', code: this.code, cfg: this.cfg, play: !!this.sim, slots: this.slots.map((s) => s && { name: s.name, char: s.char, bot: !!s.bot, host: s.c === this.host && !!s.c, id: s.c?.id ?? null, v: !!s.c?.voice }) };
     for (const c of this.humans()) if (c.ws.readyState === 1) c.ws.send(JSON.stringify({ ...base, you: this.slots.findIndex((s) => s?.c === c), host: c === this.host }));
   }
   setBot(i, on) { if (this.sim || !(i >= 0 && i < SLOTS)) return; const s = this.slots[i]; if (s?.c) return; if (on) { const used = new Set(this.slots.filter(Boolean).map((q) => q.name)); this.slots[i] = { bot: true, name: pick(BOTS.filter((n) => !used.has(n))), char: this.freeChar() }; } else this.slots[i] = null; this.sync(); }

@@ -89,3 +89,15 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 #senjata { position: absolute; top: calc(var(--st) + 62px); left: 50%; transform: translateX(-50%); padding: 5px 12px; background: rgb(0 0 0 / .62); border: 2px solid var(--kuning); border-radius: 6px; font: 700 16px/1.1 Barlow, sans-serif; white-space: nowrap; text-shadow: 0 1px 2px #000; }
 #senjata b { color: var(--kuning); margin-left: 6px; font-variant-numeric: tabular-nums; } #senjata.habis b { animation: kedip .4s infinite alternate; }
 #tags div.musuh { color: #ffb0a8; } #tags div.rahasia { color: var(--kuning); font-size: 18px; }
+
+/* ---------- obrolan suara (tekan-untuk-bicara): kanan atas, di bawah tombol alat ---------- */
+#ptt, #suara { display: none; }
+.suara.diroom #ptt { display: grid; } .suara #suara { display: flex; }
+#ptt { position: fixed; z-index: 5; right: var(--sr); top: calc(var(--st) + 56px); width: 58px; height: 58px; padding: 0; border-radius: 50%; place-items: center; font-size: 28px; line-height: 1; color: #fff; background: rgb(22 48 111 / .75); border: 3px solid rgb(255 255 255 / .75); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+#ptt kbd { position: absolute; right: -6px; bottom: -6px; font-size: 11px; padding: 1px 4px; min-width: 0; } .sentuh #ptt kbd { display: none; }
+#ptt.on { background: rgb(23 134 74 / .95); border-color: var(--kuning); transform: scale(1.08); box-shadow: 0 0 0 6px rgb(23 134 74 / .35); }
+#suara { position: fixed; z-index: 5; right: var(--sr); top: calc(var(--st) + 124px); gap: 6px; flex-direction: column; align-items: flex-end; max-width: 40vw; pointer-events: none; }
+#suara button { pointer-events: auto; font: 700 15px/1 Barlow, sans-serif; color: #fff; background: rgb(23 134 74 / .85); border: 2px solid rgb(255 255 255 / .7); border-radius: 99px; padding: 5px 10px; text-shadow: 0 1px 2px #000; cursor: pointer; }
+#suara button.bisu { background: rgb(8 12 30 / .6); text-decoration: line-through; }
+.slot.bicara { box-shadow: 0 0 0 3px rgb(23 134 74 / .9); } .slot .mic { font-size: 15px; margin-left: 4px; }
+.main #ptt { top: calc(var(--st) + 106px); } .main #suara { top: calc(var(--st) + 174px); }
